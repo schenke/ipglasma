@@ -1,0 +1,20 @@
+# Independent reference values from the independent audit of utilities/qs_table
+# (25 November 2026; a separate assistant account with no development involvement).
+# They were computed with the audit's own code, independent of this implementation;
+# this implementation's tests compare against them (they are not used to compute anything).
+#
+# xg(x, Q^2) with one convention changed at a time (default parameters otherwise),
+# same independent method (de Hoog, high precision).
+# Source: audit data/flavor_independent_inverse.json.
+# lambda_qcd = 0 means alpha_s is anchored at alpha_s(M_Z = 91.18 GeV) = alpha_s_at_mz.
+# columns: x  Q2[GeV^2]  n_flavors(beta)  n_flavors_in_pgg  alpha_s_at_mz  lambda_qcd[GeV]  xg_reference
+.001 10 3 4 .113 0 9.335454447236787656121334865489671784352
+.001 10 4 3 .113 0 8.873603443372945560130459504285157571765
+.001 10 4 4 .113 0 8.638143391482079506930576892356056922014
+.001 10 4 4 .113 .156 9.310289643949536172080068486466025305773
+.001 10 3 3 .11835 0 10.56782696097097584193043433461826105697
+.00000021445408316589165 100000 3 4 .113 0 934.4374328965999086179863256630307445783
+.00000021445408316589165 100000 4 3 .113 0 897.0546473686495718005194173264576928691
+.00000021445408316589165 100000 4 4 .113 0 814.4304459810636805076648063818362660622
+.00000021445408316589165 100000 4 4 .113 .156 990.5281458950715232679442512913117359575
+.00000021445408316589165 100000 3 3 .11835 0 1298.510520557973430769523519764781779028

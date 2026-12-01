@@ -361,6 +361,10 @@ void solveFlowVelocityAtCell(
     // version: this also removes the old cross-cell carryover bug.)
     double ux = 0., uy = 0., ueta = 0., utau = 1.;
     double eps = 0.;
+    // true for a cell without a timelike eigenvector and for one that a
+    // fallback below leaves at rest; such a cell gets no shear stress. A
+    // cell whose eigenvector is the rest frame keeps its shear stress.
+    bool leftAtRest = true;
     int changeSign;
     int foundU;
     gsl_complex square;
@@ -464,6 +468,7 @@ void solveFlowVelocityAtCell(
             // is the flow velocity)
             if (GSL_REAL(square) > 0) {
                 foundU += 1;
+                bool complexEigenvector = false;
                 for (int j = 0; j < 4; ++j) {
                     gsl_complex z = gsl_vector_complex_get(&evec_i.vector, j);
                     z = gsl_complex_mul(z, factor);
@@ -507,13 +512,20 @@ void solveFlowVelocityAtCell(
                         && (lat->isPeriodic()
                             || (si >= 10 && sj >= 10 && si < N - 10
                                 && sj < N - 10))) {
-                        utau = 1.;
-                        ux = 0.;
-                        uy = 0.;
-                        ueta = 0.;
+                        complexEigenvector = true;
                         eps = lat->cells[pos]->getTtautau();
                     }
                 }
+                // the rest frame also for the components after the one
+                // that was complex, which used to be taken from the
+                // eigenvector again
+                if (complexEigenvector) {
+                    utau = 1.;
+                    ux = 0.;
+                    uy = 0.;
+                    ueta = 0.;
+                }
+                leftAtRest = complexEigenvector || !(eps > 0.1);
 
                 lat->cells[pos]->setutau(utau);
                 lat->cells[pos]->setux(ux);
@@ -538,7 +550,7 @@ void solveFlowVelocityAtCell(
     }
 
     // compute pi^{\mu\nu}
-    if (utau == 1 && ux == 0 && uy == 0 && ueta == 0) {
+    if (leftAtRest) {
         lat->cells[pos]->setpitautau(0.);
         lat->cells[pos]->setpixx(0.);
         lat->cells[pos]->setpiyy(0.);

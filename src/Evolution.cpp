@@ -471,6 +471,13 @@ void Evolution::evolveE(
     }
 }
 
+void Evolution::initialMomentumHalfStep(
+    Lattice *lat, Parameters *param, double dtau) {
+    // E^i(dtau/2) = (dtau/2)^2/2 F^i: evolveE() adds tau' dtau' F^i (and a
+    // commutator with phi, which is zero at 0+)
+    evolveE(lat, param, dtau / 2., dtau / 4.);
+}
+
 void Evolution::checkGaussLaw(Lattice *lat, Parameters *param) {
     IPG_PROFILE_SCOPE("diagnostics.gauss_law");
     const int N = param->lattice.size;
@@ -696,8 +703,6 @@ void Evolution::run(Lattice *lat, Group *group, Parameters *param) {
     int N = param->lattice.size;
     double a = param->lattice.L / N;  // lattice spacing in fm
 
-    // do the first half step of the momenta (E1,E2,pi)
-    // for now I use the \tau=0 value at \tau=d\tau/2.
     double dtau = param->run.dtau;  // dtau is in lattice units
 
     double maxtime = param->evolution.maxTime;  // maxtime is in fm
@@ -708,8 +713,12 @@ void Evolution::run(Lattice *lat, Group *group, Parameters *param) {
         messager_.flush("info");
     }
 
-    // E and Pi at tau=dtau/2 are equal to the initial ones (at tau=0)
-    // now evolve phi and U to time tau=dtau.
+    // the momenta at tau = dtau/2 from the fields at 0+, on the host before
+    // the fields go to a device; then phi and U to tau = dtau
+    {
+        IPG_PROFILE_SCOPE("evolution.initial_momentum_half_step");
+        initialMomentumHalfStep(lat, param, dtau);
+    }
     // on a device (IPGLASMA_DEVICE), the fields stay there during the
     // evolution; they are copied back where the host measures
     std::unique_ptr<ipgdev::YangMillsDevice> device;

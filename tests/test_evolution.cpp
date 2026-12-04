@@ -2,6 +2,8 @@
 // Copyright (C) 2011-2026 The IP-Glasma authors (see AUTHORS)
 // This file is part of IP-Glasma; the license text is in LICENSE.
 
+#include <gsl/gsl_sf_bessel.h>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -248,4 +250,95 @@ TEST_CASE(
     };
     CHECK(shiftDeviation(LatticeBoundary::Periodic) < 1e-10);
     CHECK(shiftDeviation(LatticeBoundary::Clamped) > 1e-3);
+}
+
+namespace {
+// A weak plane wave of the color component t^3 on a periodic N x N lattice
+// (a = 1), evolved from tau = 0 to n steps of dtau as in Evolution::run():
+// the transverse mode in the links Ux(y) = exp(i theta cos(k y) t^3), or the
+// longitudinal one in pi = theta cos(k y) t^3. In the linear limit both
+// amplitudes follow J_0(k~ tau), k~ = 2 sin(k/2), from 0+ on. Returns the
+// deviation of the amplitude at y = 0 from it, relative to theta.
+double planeWaveError(bool transverse, double dtau, int steps, bool startup) {
+    const int N = 16;
+    const double theta = 1e-4;
+    const double k = 2. * M_PI / N;
+    Parameters param;
+    makeEvolutionTestParam(param, N);
+    Lattice lat(&param, N, LatticeBoundary::Periodic);
+    for (int pos = 0; pos < N * N; ++pos) {
+        const double amplitude = theta * std::cos(k * lat.yFromPosition(pos));
+        Matrix t3(0.);
+        t3.set(0, 0, 0.5);
+        t3.set(1, 1, -0.5);
+        lat.Ux[pos] = Matrix(1.);
+        lat.Uy[pos] = Matrix(1.);
+        lat.U[pos] = Matrix(0.);
+        lat.U2[pos] = Matrix(0.);
+        lat.Uy2[pos] = Matrix(0.);
+        lat.Ux2[pos] = Matrix(0.);
+        if (transverse) {
+            lat.Ux[pos] = Matrix::expiHermitian(amplitude * t3);
+        } else {
+            lat.Ux2[pos] = amplitude * t3;
+        }
+    }
+    int nn[2] = {N, N};
+    Evolution evolution(nn);
+    if (startup) evolution.initialMomentumHalfStep(&lat, &param, dtau);
+    evolution.evolvePhi(&lat, &param, dtau, 0.);
+    evolution.evolveU(&lat, &param, dtau, 0.);
+    for (int it = 1; it < steps; ++it) {
+        evolution.evolvePi(&lat, &param, dtau, it * dtau);
+        evolution.evolveE(&lat, &param, dtau, it * dtau);
+        evolution.evolvePhi(&lat, &param, dtau, it * dtau);
+        evolution.evolveU(&lat, &param, dtau, it * dtau);
+    }
+    // the coordinates are at tau = steps * dtau; for the longitudinal mode,
+    // pi there from the half step pi(tau - dtau/2) and the force at tau
+    const int origin = lat.positionFromXY(0, 0);
+    double amplitude;
+    if (transverse) {
+        amplitude = 2. * std::arg(lat.Ux[origin].get(0, 0));
+    } else {
+        evolution.evolvePi(&lat, &param, dtau / 2., steps * dtau);
+        amplitude = 2. * lat.Ux2[origin].get(0, 0).real();
+    }
+    const double kTilde = 2. * std::sin(k / 2.);
+    return std::abs(
+        amplitude / theta - gsl_sf_bessel_J0(kTilde * steps * dtau));
+}
+}  // namespace
+
+TEST_CASE(
+    "Evolution: with the small-tau start of E, a plane wave from tau = 0 "
+    "converges with the second order of the time step") {
+    // transverse: with E(dtau/2) = 0 instead, the links do not move in the
+    // first step, and the error is larger and not of second order
+    for (const double tau : {1., 3.}) {
+        CAPTURE(tau);
+        const int steps = static_cast<int>(tau / 0.1 + 0.5);
+        const double coarse = planeWaveError(true, 0.1, steps, true);
+        const double fine = planeWaveError(true, 0.05, 2 * steps, true);
+        const double old = planeWaveError(true, 0.1, steps, false);
+        const double oldFine = planeWaveError(true, 0.05, 2 * steps, false);
+        CAPTURE(coarse);
+        CAPTURE(fine);
+        CAPTURE(old);
+        CAPTURE(oldFine);
+        CHECK(coarse / fine == doctest::Approx(4.).epsilon(0.02));
+        CHECK(old > 10. * coarse);
+        CHECK(old / oldFine < 3.7);
+    }
+    // longitudinal: pi keeps its value at 0+, which is already of second
+    // order
+    for (const double tau : {1., 3.}) {
+        CAPTURE(tau);
+        const int steps = static_cast<int>(tau / 0.1 + 0.5);
+        const double coarse = planeWaveError(false, 0.1, steps, true);
+        const double fine = planeWaveError(false, 0.05, 2 * steps, true);
+        CAPTURE(coarse);
+        CAPTURE(fine);
+        CHECK(coarse / fine == doctest::Approx(4.).epsilon(0.02));
+    }
 }

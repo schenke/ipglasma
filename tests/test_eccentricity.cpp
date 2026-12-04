@@ -280,3 +280,43 @@ TEST_CASE(
     CHECK(area(0.1) == doctest::Approx(4 * 6));  // between the two values
     CHECK(area(0.01) == doctest::Approx(N * N));
 }
+
+TEST_CASE(
+    "Eccentricity::compute: eccentricities<id>.dat is overwritten, so "
+    "rerunning an event id leaves one line") {
+    const int N = 16;
+    Parameters param;
+    makeEccentricityTestParam(param, N);
+    Lattice lat(&param, N);
+    const double a = param.lattice.L / N;
+    for (int ix = 0; ix < N; ++ix) {
+        for (int iy = 0; iy < N; ++iy) {
+            const double x = -param.lattice.L / 2. + a * ix;
+            const double y = -param.lattice.L / 2. + a * iy;
+            const int pos = lat.positionFromXY(ix, iy);
+            lat.cells[pos]->setEpsilon(std::exp(-x * x / 8. - y * y / 18.));
+            lat.cells[pos]->setutau(1.0);
+        }
+    }
+
+    // a stale file of an earlier run with the same event id
+    {
+        std::ofstream stale("eccentricities0.dat");
+        stale << "stale line\n";
+    }
+    Eccentricity::compute(&lat, &param, /*it=*/3, /*cutoff=*/0.0, 0);
+    Eccentricity::compute(&lat, &param, /*it=*/5, /*cutoff=*/0.0, 0);
+
+    std::ifstream in("eccentricities0.dat");
+    REQUIRE(in.good());
+    std::vector<std::string> lines;
+    for (std::string line; std::getline(in, line);) lines.push_back(line);
+    in.close();
+    std::remove("eccentricities0.dat");
+    REQUIRE(lines.size() == 1);
+    // the line is that of the last call
+    std::istringstream columns(lines[0]);
+    double tau;
+    columns >> tau;
+    CHECK(tau == doctest::Approx(5 * a * param.run.dtau));
+}

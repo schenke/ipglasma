@@ -329,7 +329,9 @@ void Eccentricity::compute(
     if (it == 1) param->event.psi = Psi2;
 
     if (doAniso == 0) {
-        ofstream foutEcc(ecc_name.c_str(), std::ios::app);
+        // one line per event, at the final time: overwrite, so that rerunning
+        // an event id does not mix old and new results in one file
+        ofstream foutEcc(ecc_name.c_str(), std::ios::out | std::ios::trunc);
         foutEcc << it * a * param->run.dtau << " " << eccentricity1 << " "
                 << Psi1 << " " << eccentricity2 << " " << Psi2 << " "
                 << eccentricity3 << " " << Psi3 << " " << eccentricity4 << " "

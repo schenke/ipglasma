@@ -76,7 +76,7 @@ files themselves.
 | `Tmunu-t<tau>-<id>.ipgt` / `.dat` | Energy-momentum tensor | `runEvolution 1`, `writeTmunu 1` | binary or text |
 | `epsilon-u-Hydro-t<tau>-<id>.dat`, `epsilon-u-Hydro-TauHydro-<id>.dat` | Hydro initial conditions | `runEvolution 1`, `writeHydro 1` | text |
 | `Jazma-Hydro-t<tau>-<id>.dat` | Jazma energy density | `runEvolution 1`, `writeJazma 1` | text |
-| `eccentricities<id>.dat` | Eccentricities | `runEvolution 1`, `computeEccentricities 1` | text, appended |
+| `eccentricities<id>.dat` | Eccentricities | `runEvolution 1`, `computeEccentricities 1` | text |
 | `NpartdNdy-t<tau>-<id>.dat` | Multiplicity summary | `runEvolution 1`, `computeGluonMultiplicity 1` | text |
 | `gluonMultiplicity<id>.json` | Gluon spectrum | `runEvolution 1`, `computeGluonMultiplicity 1` | JSON |
 | `multiplicityHadrons<id>.dat` | Hadron spectrum | as above and `writeHadronSpectrum 1` | text |
@@ -396,8 +396,8 @@ edge margin and ε threshold do not apply.
 ## Eccentricities
 
 `eccentricities<id>.dat` (`Eccentricity::compute()`), at the final time with
-`computeEccentricities 1`. The line is *appended*, so rerunning an event
-id in the same directory adds lines. The weights are ε u^τ (times the
+`computeEccentricities 1`. The file holds one line; rerunning an event id
+in the same directory overwrites it. The weights are ε u^τ (times the
 running-coupling factor), over cells with ε at least `eccentricityCutoff`
 (default 0.01 GeV/fm³), about the energy-weighted centroid. Columns 16,
 17, 20, 22 and 23 count the cells above the cutoff and depend on it; with

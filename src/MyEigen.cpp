@@ -737,7 +737,6 @@ double MyEigen::writeHydroText(
     double resultpi00, resultpi0x, resultpi0y, resultpi0eta;
     double resultpixy, resultpixeta, resultpiyeta, resultpixx, resultpiyy,
         resultpietaeta;
-    double g2mu2A, g2mu2B;
 
     for (int ieta = 0; ieta < heta; ieta++)  // loop over all positions
     {
@@ -749,20 +748,13 @@ double MyEigen::writeHydroText(
 
                 if (std::abs(x) < (L / 2. - 0.5)
                     && std::abs(y) < (L / 2. - 0.5)) {
-                    // the coupling factor and g^2 mu^2 are at the lattice
-                    // sites, epsilon, u and pi (from T^{mu nu}) at the
-                    // plaquette centers
+                    // the coupling factor is at the lattice sites, epsilon,
+                    // u and pi (from T^{mu nu}) at the plaquette centers
                     const InterpolationStencil site =
                         interpolationStencil(lat, x, y, L, a, N, 0.);
                     const double gfactor = interpolateCouplingFactor(
                         coupling, site.pos1, site.pos2, site.pos3, site.pos4, N,
                         site.fracx, site.fracy);
-                    g2mu2A = interpolateCellField(
-                        lat, site.pos1, site.pos2, site.pos3, site.pos4, N,
-                        site.fracx, site.fracy, &Cell::getg2mu2A, true);
-                    g2mu2B = interpolateCellField(
-                        lat, site.pos1, site.pos2, site.pos3, site.pos4, N,
-                        site.fracx, site.fracy, &Cell::getg2mu2B, true);
                     const InterpolationStencil plaquette =
                         interpolationStencil(lat, x, y, L, a, N, 0.5);
                     pos1 = plaquette.pos1;

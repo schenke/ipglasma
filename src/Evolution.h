@@ -137,6 +137,26 @@ class Evolution {
      */
     void evolveE(Lattice *lat, Parameters *param, double dtau, double tau);
     /**
+     * Sets the momenta at \f$\tau = d\tau/2\f$, the start of the leapfrog,
+     * from the fields at \f$\tau = 0^+\f$. With \f$E^i(0^+) = 0\f$ and
+     * \f$\phi(0^+) = 0\f$, the equations of motion give \f$E^i(\tau) =
+     * \frac{\tau^2}{2} F^i + O(\tau^4)\f$, with \f$F^i\f$ the plaquette
+     * force of the links at \f$0^+\f$ (evolveE() adds \f$\tau\,d\tau\,
+     * F^i\f$), so that the first link update gives the leading term
+     * \f$g^2 F^i d\tau^2/4\f$ of the links at \f$d\tau\f$. With
+     * \f$E^i(d\tau/2) = 0\f$ instead, the links would not move in the first
+     * step, and the error of the transverse fields would not be of second
+     * order in \f$d\tau\f$. \f$\pi\f$ keeps its value at \f$0^+\f$:
+     * the first step then gives the leading term \f$\phi = \frac{\tau^2}{2}
+     * \pi(0^+)\f$ already, and the longitudinal fields converge with
+     * second order (tests/test_evolution.cpp).
+     * \param[in,out] lat Lattice whose `U`/`U2` (\f$E^i\f$) are set; `Uy2`
+     * (\f$\phi\f$) must be zero.
+     * \param[in] param Simulation parameters.
+     * \param[in] dtau Time step [lattice units].
+     */
+    void initialMomentumHalfStep(Lattice *lat, Parameters *param, double dtau);
+    /**
      * Diagnostic: computes, at every cell, the discrete Gauss-law
      * constraint violation
      * \f$U_x(x-\hat x)^\dagger E_1(x-\hat x) U_x(x-\hat x) - E_1(x) +

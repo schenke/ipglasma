@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="doc/logo/IP-Glasma-logo-white.svg">
+  <img alt="IP-Glasma" src="doc/logo/IP-Glasma-logo-black.svg" width="400">
+</picture>
+
 # README
 
 IP-Glasma initial condition with JIMWLK evolution

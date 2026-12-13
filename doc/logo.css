@@ -1,0 +1,18 @@
+/* The logo in the header of the Doxygen documentation (PROJECT_LOGO in
+   Doxyfile.in): the black logo, at the height of the header text, and the
+   white one where the pages are shown in dark mode, which Doxygen follows
+   from the system setting (HTML_COLORSTYLE AUTO_LIGHT, its default). */
+#projectlogo img {
+    height: 48px;
+    width: auto;
+}
+
+@media (prefers-color-scheme: dark) {
+    html:not(.light-mode) #projectlogo img {
+        content: url("IP-Glasma-logo-white.svg");
+    }
+}
+
+html.dark-mode #projectlogo img {
+    content: url("IP-Glasma-logo-white.svg");
+}

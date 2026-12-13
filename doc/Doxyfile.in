@@ -14,6 +14,8 @@
 PROJECT_NAME           = "IP-Glasma"
 PROJECT_NUMBER         = @PROJECT_VERSION@
 PROJECT_BRIEF          = "IP-Glasma initial condition with JIMWLK evolution"
+# the logo for light pages; doc/logo.css shows the white one in dark mode
+PROJECT_LOGO           = @PROJECT_SOURCE_DIR@/doc/logo/IP-Glasma-logo-black.svg
 OUTPUT_DIRECTORY       = @CMAKE_CURRENT_BINARY_DIR@
 OPTIMIZE_OUTPUT_FOR_C  = NO
 TAB_SIZE               = 4
@@ -100,6 +102,8 @@ GENERATE_LATEX         = NO
 GENERATE_TREEVIEW      = YES
 SOURCE_BROWSER         = YES
 ALPHABETICAL_INDEX     = YES
+HTML_EXTRA_STYLESHEET  = @PROJECT_SOURCE_DIR@/doc/logo.css
+HTML_EXTRA_FILES       = @PROJECT_SOURCE_DIR@/doc/logo/IP-Glasma-logo-white.svg
 
 #---------------------------------------------------------------------------
 # Diagrams: class/collaboration/call/caller graphs via Graphviz, if available

@@ -129,6 +129,10 @@ closing `$` is not followed by a letter, digit or `_`; the filter uses the
 same rule, so math that GitHub leaves as text stays text on the site too.
 Write units as plain text (`GeV⁻²`, not `GeV$^{-2}$`), and put a space
 before math after other characters (`Bjorken $x$`, not `Bjorken-$x$`).
+The filter also blanks out the `<picture>` block at the top of README.md,
+which shows the logo for GitHub's light or dark mode but which Doxygen
+does not know; the documentation shows the logo in its header instead
+(`PROJECT_LOGO` in `doc/Doxyfile.in`, with `doc/logo.css` for dark mode).
 
 ### Comment style
 

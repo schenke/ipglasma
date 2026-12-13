@@ -13,6 +13,12 @@ Code spans and fences follow CommonMark: a code span closes with a run of
 as many backticks as it opened with, and a fence (``` or ~~~, at least
 three) closes with a line of at least as many of the same character.
 
+It also blanks out HTML <picture> blocks, with which README.md shows the
+logo in GitHub's light or dark mode: Doxygen does not know the tag and
+would print it as text, and its pages show the logo in the header anyway.
+The lines are kept as empty lines, so that Doxygen's warnings keep the
+line numbers of the file.
+
 Doxygen calls it with the file name (FILTER_PATTERNS in doc/Doxyfile.in)
 and reads the filtered text from standard output.
 """
@@ -38,12 +44,17 @@ def convert_line(line):
 
 
 def convert(text):
-    """Rewrites the inline math of a Markdown text outside code blocks."""
+    """Rewrites the inline math of a Markdown text outside code blocks and
+    blanks out its <picture> blocks."""
     out = []
     fence = None
+    picture = False
     for line in text.splitlines(keepends=True):
         match = FENCE.match(line)
-        if fence is None:
+        if picture or (fence is None and line.lstrip().startswith("<picture")):
+            picture = "</picture>" not in line
+            out.append("\n")
+        elif fence is None:
             if match:
                 fence = match.group(1)
                 out.append(line)

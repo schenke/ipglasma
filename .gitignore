@@ -22,6 +22,9 @@ validations/**/*_output/
 # Plots
 *.pdf
 *.png
+# but the logo is part of the documentation
+!doc/logo/*.pdf
+!doc/logo/*.png
 
 # Python
 __pycache__/

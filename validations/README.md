@@ -209,7 +209,7 @@ lattice as (g²μL)². The script runs IP-Glasma (`runEvolution 0`,
 `writeWilsonLines 2`, input template `dipole_correlator/input_dipole`) for
 each setting and seed, computes D(r) from the two nuclei of each run (two
 independent configurations) along the axes and the diagonal, averaged over
-all sites, and checks, at the r_s where D_G = e^{−1/2}, that
+all sites, and checks, at the r_s where $D_G = e^{-1/2}$, that
 
 - D approaches D_G for large `Ny`: |D − D_G| at the largest `Ny` is below a
   fifth of that at the smallest,
@@ -239,13 +239,13 @@ smallest `Ny` (more than five standard errors), and otherwise at the r ≤
 r_max where it is most significant. Where fewer than three `Ny` of `--ny`
 lie in the fit range (m = 0), the scan of that setting is extended by
 doubling the largest `Ny`, up to `--ny-max` (3200). A setting in which D_G
-does not fall to e^{−1/2} within N/4 has no r_s and is skipped. Each `Ny`
+does not fall to $e^{-1/2}$ within N/4 has no r_s and is skipped. Each `Ny`
 has its own seeds (1000 `Ny` + `--first-seed` + i), so the configurations
 of different `Ny`, and the points of the fit, are independent. The printout
 and the summary give G(0), the r of the checks, the fit range (marked `*`)
 and the fit for each setting.
 
-It also reports Q_s/g²μ, with D(r_s) = e^{−1/2} and Q_s² = 2/r_s², the
+It also reports Q_s/g²μ, with $D(r_s) = e^{-1/2}$ and $Q_s^2 = 2/r_s^2$, the
 saturation scale of the fundamental representation in coordinate space.
 
 ```bash
@@ -339,7 +339,7 @@ the procedure of his code and scripts (#148):
 - **In coordinate space,** C(r) is the 2D momentum integral of the binned
   spectrum, Σ_bins (modes) C(k̃) J₀(k̃r)/N², with k̃ as the momentum and the
   k = 0 mode by its magnitude, as in the spectrum files of his code, and
-  C(r_s) = C(0) e^{−1/2}, Q_s² = 2/r_s². The k = 0 mode of 2|S|² − 1 is
+  $C(r_s) = C(0)e^{-1/2}$, $Q_s^2 = 2/r_s^2$. The k = 0 mode of 2|S|² − 1 is
   negative (2c₀ + N² ≈ −36 000 to −39 000 for N² = 40 000), so its
   magnitude adds about 1.9 to C(r) at every r (C(0) ≈ 18.9 instead of 17).
   Fig. 7 is reproduced with this offset, a property of the procedure rather
@@ -392,7 +392,7 @@ and `<datadir>/dipole_lappi.pdf`:
   0.689 at `Ny` = 1, 2, 4), 6–16 errors from Fig. 4; for large `Ny` the two
   agree.
 - **Coordinate space:** Fig. 7 is reproduced within 2%. Against |S|² − 1
-  on the lattice with C(r_s) = 8 e^{−1/2}, about 4.5% of Q_s comes from the
+  on the lattice with $C(r_s) = 8e^{-1/2}$, about 4.5% of Q_s comes from the
   correlator 2|S|² − 1 normalized to its own C(0) = 17, and about 8% from
   the magnitude of its k = 0 mode; the momentum integral with k̃, instead of
   the lattice Fourier transform, changes Q_s by less than 1%.
@@ -422,7 +422,7 @@ times:
   T^xx ↔ T^yy, T^τx ↔ T^τy, T^xη ↔ T^yη, u^x ↔ u^y (and likewise π^μν),
   the same |ε_n|, Ψ_n → π/2 − Ψ_n and the same gluon spectrum;
 - **(b)** projectile and target exchanged (the reflection η → −η):
-  T^τη, T^xη, T^yη, u^η and π^{μη} change sign, everything else is
+  $T^{\tau\eta}$, $T^{x\eta}$, $T^{y\eta}$, $u^\eta$ and $\pi^{\mu\eta}$ change sign, everything else is
   unchanged.
 
 Both hold to rounding except where the light-cone solver finds another
@@ -486,16 +486,15 @@ spectrum, k⁴ dN/d²k = B ln(k/k₀).
 with its analytic leading-order value, which has no free parameter
 (`leading_order.py`):
 - **Formula:** to first order in each nucleus, the fields at τ = 0⁺ are the
-  longitudinal fields E^η_c = (1/g) f^{abc} ∂_iΛ_A^a ∂_iΛ_B^b and
-  B^η_c = (1/g) f^{abc} ε_ij ∂_iΛ_A^a ∂_jΛ_B^b, with
-  (−∇² + m²)Λ = gρ. They then evolve as free fields, the E^η mode as
-  E_z ∝ J₀(kτ), the B^η mode with a transverse electric field ∝ J₁(kτ).
-  Averaged over the color charges, with q = k − p,
+  longitudinal fields $E^\eta_c = \frac{1}{g} f^{abc} \partial_i\Lambda_A^a \partial_i\Lambda_B^b$ and
+  $B^\eta_c = \frac{1}{g} f^{abc} \epsilon_{ij} \partial_i\Lambda_A^a \partial_j\Lambda_B^b$, with
+  $(-\nabla^2 + m^2)\Lambda = g\rho$. They then evolve as free fields, the $E^\eta$ mode as
+  $E_z \propto J_0(k\tau)$, the $B^\eta$ mode with a transverse electric field $\propto J_1(k\tau)$.
+  Averaged over the color charges, with $q = k - p$,
 
-  dN/dy d²k = N_c(N_c² − 1)/g² (g²μ)⁴ /(2π)² (τ/k)
-  [I_E(k) J₀(kτ)² + I_B(k) J₁(kτ)²] per area,
+  $\frac{dN}{dy\ d^2k} = \frac{N_c(N_c^2-1)}{g^2}\frac{(g^2\mu)^4}{(2\pi)^2}\frac{\tau}{k}\bigl[I_E(k)J_0(k\tau)^2 + I_B(k)J_1(k\tau)^2\bigr]$ per area,
 
-  I_E,B(k) = ∫ d²p/(2π)² {(p·q)², (p×q)²} / [(p² + m²)²(q² + m²)²].
+  $I_{E,B}(k) = \int \frac{d^2p}{(2\pi)^2} \frac{\lbrace (p\cdot q)^2,\ (p\times q)^2 \rbrace}{(p^2+m^2)^2(q^2+m^2)^2}$.
 - **The time of the measurement:** the Bessel functions are there because
   the runs count gluons with the electric fields, n = 2|E|²/ω
   (`gluonSpectrumEstimator 0`, the default of the script, unlike the code's),
@@ -1075,13 +1074,13 @@ same seeds, so they start from the same initial Wilson lines (checked), and
 both nuclei of a run are evolved, two configurations per run.
 
 From the Wilson lines the script computes the dipole correlator D(r) (with
-the functions of `dipole_correlator/`) and Q_s from D(r_s) = e^{−1/2},
-Q_s² = 2/r_s². It fits the differences to the smallest step,
+the functions of `dipole_correlator/`) and Q_s from $D(r_s) = e^{-1/2}$,
+$Q_s^2 = 2/r_s^2$. It fits the differences to the smallest step,
 Q_s(ds) − Q_s(ds_min), which share the initial Wilson lines, with their
 covariance over the configurations: a first-order scheme gives
 c (ds − ds_min), the χ² of this fit tests it, and Q_s(0) = Q_s(ds_min) −
 c ds_min is the extrapolation to zero step size. A fit c (ds^p − ds_min^p)
-gives the order p. The same is done for D at the r* where D = e^{−1/2} at
+gives the order p. The same is done for D at the r* where $D = e^{-1/2}$ at
 the smallest step. At the final x it checks that the initial Wilson lines
 agree for all step sizes, that Q_s and D converge monotonically (every
 successive difference has the sign of c or is zero within 2σ), that they are
@@ -1140,8 +1139,8 @@ were extracted):
   N_f = 3 and `jimwlkMass 0`, in either prescription of the paper
   (`--prescription`):
   - `sqrt` (default): the square-root coupling, `jimwlkRunningCoupling 1`.
-    Its α_s(r) has the scale 4e^{−2γ_E}/r² in the paper and 4/r² in the
-    code, so `jimwlkLambdaQCD` and `jimwlkMu0` are e^{γ_E} times the paper's
+    Its α_s(r) has the scale $4e^{-2\gamma_E}/r^2$ in the paper and 4/r² in the
+    code, so `jimwlkLambdaQCD` and `jimwlkMu0` are $e^{\gamma_E}$ times the paper's
     Λ_QCD and μ₀.
   - `noise`: the noise coupling, `jimwlkRunningCoupling 2`, with α_s(k) of
     Eq. (39) of the paper and its Λ_QCD and μ₀. Its runs are tagged

@@ -603,33 +603,34 @@ python3 gluon_spectrum_estimator.py --ipglasma-path ../.. --quick
 # two configurations: 6 runs (18 minutes with 2 workers of 12 threads)
 python3 gluon_spectrum_estimator.py --ipglasma-path ../.. --threads 12 \
     --max-workers 2
-# the setup of the paper: eight configurations, 24 runs (about an hour)
-python3 gluon_spectrum_estimator.py --ipglasma-path ../.. --configs 8 \
-    --threads 12 --max-workers 2
+# the setup of the paper: 128 configurations, 384 runs (2.8 hours with 12
+# workers of 8 threads)
+python3 gluon_spectrum_estimator.py --ipglasma-path ../.. --configs 128 \
+    --threads 8 --max-workers 12
 ```
 
-2|E|²/ω over the projection, for the eight configurations (mean and its
+2|E|²/ω over the projection, for the 128 configurations (mean and its
 error, and the range over the configurations):
 
 | τ [fm] | dN/dy | ⟨k_T⟩ |
 |---|---|---|
-| 0.2 | 0.908 ± 0.010 (0.873–0.942) | 1.105 ± 0.011 (1.067–1.144) |
-| 0.4 | 1.000 ± 0.007 (0.970–1.024) | 1.006 ± 0.007 (0.983–1.039) |
-| 1.0 | 1.012 ± 0.002 (1.006–1.020) | 0.989 ± 0.002 (0.982–0.995) |
+| 0.2 | 0.903 ± 0.002 (0.842–0.970) | 1.112 ± 0.003 (1.036–1.191) |
+| 0.4 | 1.002 ± 0.002 (0.954–1.047) | 1.003 ± 0.002 (0.960–1.048) |
+| 1.0 | 1.014 ± 0.001 (0.992–1.034) | 0.987 ± 0.001 (0.972–1.006) |
 
-- **From τ = 0.4 fm on,** the two agree within 4% in every
-  configuration and within about 1% on average. The spectrum peaks near
+- **From τ = 0.4 fm on,** the two agree within 5% in every
+  configuration and within 1.5% on average. The spectrum peaks near
   Q_s ≈ 2 GeV, where kτ ≈ 4 at 0.4 fm, and integrated over k the
   oscillation averages out. In the dilute limit, in contrast, the lowest
   modes dominate, and 2|E|²/ω is off by tens of percent at all times (see
   the dilute limit above); in the more dilute events at x = 0.01 (see
   `numerical_parameters` below), it is 8% above the projection at 1 fm.
-- **At τ = 0.2 fm,** they differ by 6–13% in dN/dy and by 0.2–0.3 GeV in
+- **At τ = 0.2 fm,** they differ by 3–16% in dN/dy and by 0.1–0.4 GeV in
   ⟨k_T⟩. The fields are still strongly nonlinear, and no estimator gives a
   well-defined particle number yet.
-- **The longitudinal part** of the gauge-fixed potential is about 10⁻⁴ (2 × 10⁻⁴ at 1 fm; 1.4 × 10⁻⁴ at 256², 1.5 × 10⁻⁴ at 512² and 1.8 × 10⁻⁴ at 800² for the example input at L = 30 fm); with the earlier gauge-fixing threshold (before #162) it was 2–6%.
+- **The longitudinal part** of the gauge-fixed potential is about 10⁻⁴ (2 × 10⁻⁴ at 1 fm, at most 3 × 10⁻⁴; 1.4 × 10⁻⁴ at 256², 1.5 × 10⁻⁴ at 512² and 1.8 × 10⁻⁴ at 800² for the example input at L = 30 fm); with the earlier gauge-fixing threshold (before #162) it was 2–6%.
 - **The lines k = −π/a,** which only the projection counts, carry about
-  10⁻⁴ of dN/dy (0.9–1.4 × 10⁻⁴, `pi_line_fraction` in the summary,
+  10⁻⁴ of dN/dy (0.8–1.4 × 10⁻⁴, `pi_line_fraction` in the summary,
   estimated from the mean spectrum of their k̃ bins).
 
 ### Dependence on a, Ny and m at a fixed geometry

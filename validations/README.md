@@ -894,36 +894,37 @@ cd constant_glasma
 # quick test: g²μL = 36 on 128² and 256², four seeds (1 minute)
 python3 constant_glasma.py --ipglasma-path ../.. --quick --max-workers 4
 # the setup of the paper: g²μL = 72, 120 and 192 on 128², 256² and 512²,
-# 16 seeds (25 minutes with 6 workers of 4 threads)
+# 128 seeds (98 minutes with 12 workers of 4 threads)
 python3 constant_glasma.py --ipglasma-path ../.. --g2muL 72 120 192 \
-    --seeds 16 --threads 4 --max-workers 6
+    --seeds 128 --threads 4 --max-workers 12
 ```
 
 In the setup of the paper, all checks pass. f_E and f_N agree with Lappi's
-Table I on 512² (within 1.2 combined standard deviations at g²μL = 72 and
-120; at 192, f_E and f_N lie 1.9 and 1.8 standard deviations below), and
+Table I on 512² (within 1.4 combined standard deviations at g²μL = 72 and
+for f_E at 120; f_N lies 2.6 standard deviations above at 120, and at 192,
+f_E and f_N lie 2.2 and 2.1 standard deviations below), and
 the plateau of f_E with the points of his Fig. 3 (read off the figure) on
 the coarser lattices:
 
 | g²μL | N   | g²μa | f_E           | Lappi         | f_N           | Lappi         |
 |------|-----|------|---------------|---------------|---------------|---------------|
-| 72   | 128 | 0.56 | 0.235 ± 0.004 | ≈ 0.237       | 0.302 ± 0.005 |               |
-| 72   | 256 | 0.28 | 0.254 ± 0.004 | ≈ 0.265       | 0.303 ± 0.005 |               |
-| 72   | 512 | 0.14 | 0.264 ± 0.004 | 0.265 ± 0.005 | 0.303 ± 0.005 | 0.297 ± 0.006 |
-| 120  | 128 | 0.94 | 0.192 ± 0.003 | ≈ 0.193       | 0.288 ± 0.004 |               |
-| 120  | 256 | 0.47 | 0.220 ± 0.003 | ≈ 0.217       | 0.298 ± 0.004 |               |
-| 120  | 512 | 0.23 | 0.229 ± 0.003 | 0.227 ± 0.003 | 0.295 ± 0.004 | 0.289 ± 0.003 |
-| 192  | 128 | 1.50 | 0.173 ± 0.002 |               | 0.290 ± 0.003 |               |
-| 192  | 256 | 0.75 | 0.210 ± 0.003 |               | 0.316 ± 0.004 |               |
-| 192  | 512 | 0.38 | 0.227 ± 0.003 | 0.238 ± 0.005 | 0.316 ± 0.004 | 0.329 ± 0.006 |
+| 72   | 128 | 0.56 | 0.236 ± 0.001 | ≈ 0.237       | 0.304 ± 0.002 |               |
+| 72   | 256 | 0.28 | 0.256 ± 0.001 | ≈ 0.265       | 0.307 ± 0.002 |               |
+| 72   | 512 | 0.14 | 0.267 ± 0.002 | 0.265 ± 0.005 | 0.306 ± 0.002 | 0.297 ± 0.006 |
+| 120  | 128 | 0.94 | 0.193 ± 0.001 | ≈ 0.193       | 0.291 ± 0.002 |               |
+| 120  | 256 | 0.47 | 0.218 ± 0.001 | ≈ 0.217       | 0.297 ± 0.001 |               |
+| 120  | 512 | 0.23 | 0.231 ± 0.001 | 0.227 ± 0.003 | 0.298 ± 0.002 | 0.289 ± 0.003 |
+| 192  | 128 | 1.50 | 0.174 ± 0.001 |               | 0.291 ± 0.001 |               |
+| 192  | 256 | 0.75 | 0.208 ± 0.001 |               | 0.312 ± 0.001 |               |
+| 192  | 512 | 0.38 | 0.227 ± 0.001 | 0.238 ± 0.005 | 0.316 ± 0.002 | 0.329 ± 0.006 |
 
-g²ε(0⁺)/(g²μ)⁴ grows from 0.59 to 0.82 and 1.07 (g²μL = 72), from 0.39
-to 0.59 and 0.77 (120) and from 0.27 to 0.49 and 0.67 (192) as a is
-halved, while f_N changes by less than 4% for g²μa < 1 and by less than
-1% for g²μa ≤ 0.75. P_L/ε is between −0.994 and −0.985 at the first time
-step and +0.016 to +0.027 at g²μτ = 20 (Lappi's Fig. 5 gives about
-+0.025), and f_E decreases by 2.4–2.9% between g²μτ = 10 and 20. The
-errors are those of the mean over the 16 seeds, comparable to Lappi's.
+g²ε(0⁺)/(g²μ)⁴ grows from 0.59 to 0.83 and 1.08 (g²μL = 72), from 0.39
+to 0.59 and 0.78 (120) and from 0.27 to 0.48 and 0.67 (192) as a is
+halved, while f_N changes by less than 3% for g²μa < 1 and by less than
+1.5% for g²μa ≤ 0.75. P_L/ε is between −0.993 and −0.981 at the first time
+step and +0.017 to +0.026 at g²μτ = 20 (Lappi's Fig. 5 gives about
++0.025), and f_E decreases by 2.4–2.8% between g²μτ = 10 and 20. The
+errors are those of the mean over the 128 seeds, smaller than Lappi's.
 The defaults of the script (g²μL = 72 and 120, four seeds) take 9 minutes
 with 2 workers of 4 threads.
 

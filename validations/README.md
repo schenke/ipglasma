@@ -257,9 +257,11 @@ standard deviations), and from 2 G(0) on by a quarter of that. (`--fit-from`
 also sets how far the scan is extended, so `--analyze-only --fit-from 1`
 fits fewer `Ny` and gives other values.)
 
-For G(0) ≲ 1, D − D_G changes sign near r_s and is not resolved there,
-while at smaller r it is (15 to 100 standard errors for `Ny 1` and r ≤ 10a
-in the two settings with G(0) = 0.5) and falls as 1/`Ny` from `Ny 1` on.
+For G(0) ≲ 1, D − D_G changes sign near r_s and is small there (not
+resolved with the 8 configurations of the defaults), while at smaller r it
+is resolved (15 to 100 standard errors for `Ny 1` and r ≤ 10a in the two
+settings with G(0) = 0.5, with 8 configurations) and falls as 1/`Ny` from
+`Ny 1` on.
 The checks are therefore made at r_s where D − D_G is resolved there at the
 smallest `Ny` (more than five standard errors), and otherwise at the r ≤
 r_max where it is most significant. Where fewer than three `Ny` of `--ny`
@@ -280,8 +282,8 @@ cd dipole_correlator
 python3 dipole_correlator.py --ipglasma-path ../.. --quick --max-workers 4
 # the scan for the paper: 512², L = 25.6 fm, g²μ = 0.5, 1, 2 GeV,
 # m = 0, 0.2, 0.4 GeV, Ny = 1...100 (for m = 0 up to 200, 800 and 3200),
-# 4 seeds (about 45 minutes with 7 workers)
-python3 dipole_correlator.py --ipglasma-path ../.. --max-workers 7
+# 64 seeds (2.5 hours with 48 workers of one thread)
+python3 dipole_correlator.py --ipglasma-path ../.. --seeds 64 --max-workers 48
 # optionally also the UV-damped kernel, at g²μ = 1 GeV and m = 0.2 GeV
 python3 dipole_correlator.py --ipglasma-path ../.. --max-workers 8 \
     --uvdamp 0.1
@@ -301,34 +303,37 @@ runs what is missing; `--keep-files` keeps the Wilson lines; `--threads`
 sets the OpenMP threads per run (default 1). The script exits non-zero if a
 check fails.
 
-With the defaults (8 configurations per `Ny`), all checks pass; the scan
-takes 43 minutes with 7 workers of one thread, most of it the four runs
-with `Ny 3200` (23 minutes each; with `--ny-max 1600`, half the time, the
-extrapolation for g²μ = 2 GeV, m = 0 cannot be made and the script fails):
+In the setup of the paper (128 configurations per `Ny`), all checks pass;
+the scan takes 2.5 hours with 48 workers of one thread. With the defaults
+(8 configurations) they pass as well, in 43 minutes with 7 workers of one
+thread, most of it the four runs with `Ny 3200` (23 minutes each; with
+`--ny-max 1600`, half the time, the extrapolation for g²μ = 2 GeV, m = 0
+cannot be made and the script fails). The setup of the paper gives:
 
 | g²μ [GeV] | m [GeV] | G(0) | `Ny` | r of the checks | fit range | d_∞ [10⁻³] |
 |---|---|---|---|---|---|---|
-| 0.5 | 0 | 16.3 | 1–200 | r_s = 13a | 50–200 | 3.5 ± 3.6 |
-| 0.5 | 0.2 | 0.50 | 1–100 | a | 1–100 | 0.005 ± 0.003 |
+| 0.5 | 0 | 16.3 | 1–200 | r_s = 13a | 50–200 | 0.4 ± 0.8 |
+| 0.5 | 0.2 | 0.50 | 1–100 | a | 1–100 | 0.004 ± 0.003 |
 | 0.5 | 0.4 | 0.13 | | | | skipped (D_G > 0.84) |
-| 1 | 0 | 65.1 | 1–800 | r_s = 6a | 200–800 | 1.7 ± 2.2 |
-| 1 | 0.2 | 1.99 | 1–100 | r_s = 10a | 5–100 | −0.2 ± 0.8 |
-| 1 | 0.4 | 0.50 | 1–100 | a | 1–100 | 0.021 ± 0.010 |
-| 2 | 0 | 260 | 1–3200 | r_s = 3a | 800–3200 | 0.6 ± 1.3 |
-| 2 | 0.2 | 7.98 | 1–100 | r_s = 4a | 25–100 | 0.5 ± 0.8 |
-| 2 | 0.4 | 2.00 | 1–100 | r_s = 5a | 5–100 | −0.1 ± 0.3 |
+| 1 | 0 | 65.1 | 1–800 | r_s = 6a | 200–800 | 0.5 ± 0.4 |
+| 1 | 0.2 | 1.99 | 1–100 | r_s = 10a | 5–100 | 0.3 ± 0.2 |
+| 1 | 0.4 | 0.50 | 1–100 | r_s = 21a | 1–100 | −0.03 ± 0.19 |
+| 2 | 0 | 260 | 1–3200 | r_s = 3a | 800–3200 | 0.6 ± 0.4 |
+| 2 | 0.2 | 7.98 | 1–100 | r_s = 4a | 25–100 | 0.3 ± 0.2 |
+| 2 | 0.4 | 2.00 | 1–100 | r_s = 5a | 5–100 | 0.17 ± 0.09 |
 
-D − D_G at r_s falls, e.g., from 0.09 (`Ny 1`) to 0.002 (`Ny 100`) for
-g²μ = 1 GeV and m = 0.2 GeV, and from 0.31 to 0.006 (`Ny 3200`) for
-g²μ = 2 GeV and m = 0; for G(0) = 0.5 it is at most 1.5 standard
-deviations at all `Ny` at r_s, while at r = a it falls from 4·10⁻⁴ and
-1.3·10⁻³ (70 and 110 standard errors) at `Ny 1` by a factor of 40 and 70.
-Q_s/g²μ approaches its value for D_G accordingly, 0.529 at `Ny 100` against
-0.532, and 1.029 at `Ny 3200` against 1.039. The run with `g 2` agrees with
-`g 1` to 1·10⁻¹⁶. With 8 configurations, the extrapolation check is weak
-where its bound, three errors of d_∞, is as large as the deviation left at
-the largest `Ny` of the fit (g²μ = 0.5 GeV with m = 0, and 1 GeV with m = 0
-and 0.2 GeV); more configurations tighten it.
+D − D_G at r_s falls, e.g., from 0.09 (`Ny 1`) to 0.0014 (`Ny 100`) for
+g²μ = 1 GeV and m = 0.2 GeV, and from 0.31 to 0.0066 (`Ny 3200`) for
+g²μ = 2 GeV and m = 0. Of the two settings with G(0) = 0.5, g²μ = 1 GeV,
+m = 0.4 GeV is resolved at r_s with 128 configurations (−3.9·10⁻³, 10
+standard errors, at `Ny 1`, within 0.5 standard errors from `Ny 10` on);
+for g²μ = 0.5 GeV, m = 0.2 GeV it is at most 4.2 standard errors at r_s,
+and at r = a it falls from 3.9·10⁻⁴ (300 standard errors) at `Ny 1` by a
+factor of 65 to `Ny 100`. Q_s/g²μ approaches its value for D_G accordingly,
+0.530 at `Ny 100` against 0.532, and 1.028 at `Ny 3200` against 1.039. The
+run with `g 2` gives bit-identical D. With 128 configurations, the errors of
+d_∞ are 3 to 5 times smaller than with 8, and all d_∞ lie within 1.8
+standard errors of zero.
 
 #### Comparison with Lappi (2008)
 

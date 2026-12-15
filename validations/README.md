@@ -1265,21 +1265,21 @@ python3 example_input_step_size.py --ipglasma-path ../.. --quick --max-workers 3
 # 768², L = 22.5 fm, 8 seeds (3.4 hours with 3 workers of 8 threads)
 python3 example_input_step_size.py --ipglasma-path ../.. --seeds 8 \
     --threads 8 --max-workers 3
-# 256², L = 30 fm, 16 seeds (30 minutes with 4 workers of 6 threads)
+# 256², L = 30 fm, 128 seeds (82 minutes with 12 workers of 4 threads)
 python3 example_input_step_size.py --ipglasma-path ../.. --size 256 --L 30 \
-    --seeds 16 --threads 6 --max-workers 4
+    --seeds 128 --threads 4 --max-workers 12
 ```
 
 The deviation from zero step at `jimwlkDs 0.003` is (dN/dy with the
 projection, the default):
 
-| | 768², L = 22.5 fm, 8 seeds | 256², L = 30 fm, 16 seeds |
+| | 768², L = 22.5 fm, 8 seeds | 256², L = 30 fm, 128 seeds |
 |---|---|---|
-| Q_s, all | +0.5% ± 0.4% | +0.6% ± 0.3% |
-| Q_s, dilute third | +1.1% ± 0.6% | +0.5% ± 0.4% |
-| Q_s, dense third | +0.4% ± 0.4% | +0.7% ± 0.3% |
-| dN/dy | +0.6% ± 2.1% | +1.8% ± 1.9% |
-| dE/dη | +3.3% ± 0.7% | +1.2% ± 0.6% |
+| Q_s, all | +0.5% ± 0.4% | +0.15% ± 0.08% |
+| Q_s, dilute third | +1.1% ± 0.6% | +0.06% ± 0.13% |
+| Q_s, dense third | +0.4% ± 0.4% | +0.07% ± 0.10% |
+| dN/dy | +0.6% ± 2.1% | +0.29% ± 0.66% |
+| dE/dη | +3.3% ± 0.7% | +0.27% ± 0.18% |
 
 - **Q_s and dN/dy:** within about 1% (Q_s) and 2% (dN/dy) of zero step at
   0.003, as in the constant-g²μ setup above.

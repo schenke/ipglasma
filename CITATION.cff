@@ -14,21 +14,29 @@ abstract: >-
   Yang-Mills equations, giving initial conditions for hydrodynamics,
   gluon spectra and eccentricities.
 authors:
-  - family-names: Schenke
-    given-names: Björn
   - family-names: Mäntysaari
     given-names: Heikki
+    orcid: "https://orcid.org/0000-0003-1647-502X"
   - family-names: Roch
     given-names: Hendrik
+    orcid: "https://orcid.org/0000-0002-0187-6843"
+  - family-names: Schenke
+    given-names: Björn
+    orcid: "https://orcid.org/0000-0001-7908-1322"
   - family-names: Shen
     given-names: Chun
+    orcid: "https://orcid.org/0000-0002-6677-4784"
   - family-names: Tribedy
     given-names: Prithwish
+    orcid: "https://orcid.org/0000-0002-7654-6021"
   - family-names: Venugopalan
     given-names: Raju
+    orcid: "https://orcid.org/0000-0002-7918-3553"
   - family-names: Zhao
     given-names: Wenbin
+    orcid: "https://orcid.org/0000-0001-8324-6134"
 repository-code: "https://github.com/schenke/ipglasma"
+license: GPL-3.0-only
 url: "https://schenke.github.io/ipglasma/"
 keywords:
   - heavy-ion collisions

@@ -540,14 +540,14 @@ with its analytic leading-order value, which has no free parameter
 - **The projection onto the free Bjorken modes:** with
   `--gluon-spectrum-estimator 1`, the runs count gluons with
   `gluonSpectrumEstimator 1`, and the spectrum is compared with the
-  late-time formula, without Bessel functions. With the defaults, the ratio
-  in the window is 1.008 ± 0.006 at τ = 0.5, 0.2 and 0.1 fm alike, and
+  late-time formula, without Bessel functions. With `--lo-seeds 128`, the ratio
+  in the window is 1.012 ± 0.002 at τ = 0.5, 0.2 and 0.1 fm alike, and
   dN/dy is the same to six digits at all three times, while 2|E|²/ω gives
-  15.0 ± 0.9%, 20.4 ± 0.4% and 0.6 ± 0.6% more (the mean over the 16
+  14.8 ± 0.4%, 20.0 ± 0.1% and 0.8 ± 0.2% more (the mean over the 128
   configurations, `dN_dy_electric_over_projection` in the summary). The
   projection also counts the modes on the lines k_x = −π/a and k_y = −π/a,
   which 2|E|²/ω and the leading-order sum leave out. Giving each of their
-  modes the mean spectrum of its k̃ bin, they carry at most 3.7 × 10⁻⁵ of
+  modes the mean spectrum of its k̃ bin, they carry at most 4.0 × 10⁻⁵ of
   dN/dy here (`pi_line_fraction_max` in the summary), far below the errors.
 
 ```bash

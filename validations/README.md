@@ -960,7 +960,13 @@ Wilson lines. These numbers are from the `host` backend and from `opencl`
 on a CPU driver, with all four stages on the device at 256². On the GPU of
 an Apple M1 Pro (`opencl`, single precision, with the JIMWLK and
 Yang–Mills stages on the device) the script passed at 256² and 512² with
-the same differences. The `cuda` backend has not yet been run.
+the same differences. On an NVIDIA RTX 4070 Laptop GPU (`cuda`, all four
+stages on the device, IP-Glasma c105222), the script passed from 256² to
+1024² in both precisions (`--devices cuda:double cuda:single --threads 16`):
+in double precision the Wilson lines agree to 2·10⁻¹⁴ and dN/dy to 5·10⁻¹¹
+or better; in single precision the Wilson lines agree to 5·10⁻⁶, dN/dy to
+5·10⁻⁵ and ε to 3·10⁻⁵ above 1% of its maximum, while u^μ differs by up to
+8·10⁻³ in the cells below 10% of it.
 
 ### Performance
 

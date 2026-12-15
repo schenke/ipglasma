@@ -1124,28 +1124,29 @@ happened to lie 2% low in three of them.
 cd jimwlk_step_size
 # quick test: 128² with the same lattice spacing, four seeds (1 minute)
 python3 jimwlk_step_size.py --ipglasma-path ../.. --quick --max-workers 4
-# the setup of the paper: 512², eight seeds (16 configurations)
-python3 jimwlk_step_size.py --ipglasma-path ../.. --max-workers 5
+# the setup of the paper: 512², 64 seeds (128 configurations; 100 minutes
+# with 12 workers of 4 threads)
+python3 jimwlk_step_size.py --ipglasma-path ../.. --seeds 64 --threads 4 --max-workers 12
 ```
 
-With the defaults (37 minutes with 5 workers of 4 threads), all checks
-pass. The step is of first order (fitted order 0.90 [0.68, 1.15] for Q_s
-with running and 1.00 [0.49, 1.59] with fixed coupling, χ² p-values above
-0.5), and a finite step makes the evolution too fast. At the final x, the
+In the setup of the paper, all checks pass, as with the defaults (eight
+seeds, 37 minutes with 5 workers of 4 threads). The step is of first order
+(fitted order 0.90 [0.81, 0.99] for Q_s with running and 0.96 [0.78, 1.15]
+with fixed coupling, χ² p-values above 0.3), and a finite step makes the evolution too fast. At the final x, the
 deviation from zero step size, c ds/Q_s(0), is
 
 | coupling | jimwlkDs | Q_s            | D(r*)           |
 |----------|----------|----------------|-----------------|
-| running  | 0.01     | +3.8%          | −2.1%           |
-| running  | 0.005    | +1.9% ± 0.15%  | −1.0% ± 0.08%   |
-| running  | 0.0025   | +0.9%          | −0.5%           |
-| fixed    | 0.002    | +1.8%          | −1.0%           |
-| fixed    | 0.0005   | +0.46% ± 0.05% | −0.26% ± 0.03%  |
-| fixed    | 0.00025  | +0.23%         | −0.13%          |
+| running  | 0.01     | +4.0%          | −2.2%           |
+| running  | 0.005    | +2.0% ± 0.05%  | −1.1% ± 0.03%   |
+| running  | 0.0025   | +1.0%          | −0.55%          |
+| fixed    | 0.002    | +1.9%          | −1.1%           |
+| fixed    | 0.0005   | +0.48% ± 0.02% | −0.27% ± 0.01%  |
+| fixed    | 0.00025  | +0.24%         | −0.14%          |
 
-(the measured deviations, e.g. +2.0% ± 0.3% and +0.6% ± 0.4% at the
+(the measured deviations, e.g. +2.1% ± 0.1% and +0.5% ± 0.1% at the
 checked steps, agree with the fit). The error grows about linearly with
-the rapidity: at `jimwlkDs 0.005` it is +0.3%, +0.7%, +1.1% and +1.9% at
+the rapidity: at `jimwlkDs 0.005` it is +0.3%, +0.8%, +1.3% and +2.0% at
 y = 1.2, 2.4, 3.6 and 4.7, about 0.4% per unit of y, or 3% of the evolution
 speed d ln Q_s/dy (1.6% with fixed coupling at 0.0005). The checked step
 sizes stay below the 3% of the acceptance over the evolution of the example

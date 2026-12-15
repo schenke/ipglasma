@@ -986,7 +986,7 @@ threads:
   multiplicity and the eccentricities) at a fixed geometry (`seed 3`,
   b = 0), without writing Wilson lines or fields.
 - **Scans:** N = 256 to 1536 at L = 30 fm with 8 threads, and 1 to 16
-  threads at N = 800, the lattice of the example input. With fixed L, the
+  threads (`--thread-counts`) at N = 800, the lattice of the example input. With fixed L, the
   lattice spacing shrinks with N, so the Yang–Mills evolution, whose time
   step is a/10, needs N times more steps.
 - **Times:** from the profile IP-Glasma writes with `IPGLASMA_PROFILE=1`
@@ -1024,37 +1024,46 @@ above 1.
 cd performance
 # quick test: N = 64 and 128, 1 and 2 threads, one repeat (20 s)
 python3 performance.py --ipglasma-path ../.. --quick
-# the setup of the paper (80 minutes)
-python3 performance.py --ipglasma-path ../..
+# the setup of the paper, on a node with 96 cores (2.2 hours)
+python3 performance.py --ipglasma-path ../.. --thread-counts 1 2 4 8 16 32 48 96
 # with an NVIDIA GPU (-DIPGLASMA_CUDA=ON), without the thread scan
 python3 performance.py --ipglasma-path ../.. \
     --devices cuda:double cuda:single --thread-counts 8
 ```
 
 The results go to `performance_summary.json` and `performance.pdf` in
-`--datadir` (default `./performance_output`). On an Intel Core i7-13700HX
-(24 CPUs; the fastest of two repeats, in seconds):
+`--datadir` (default `./performance_output`). On a node with two AMD EPYC
+7643 processors (2 × 48 cores; the fastest of two repeats, in seconds):
 
 | N | threads | Wilson lines | JIMWLK | Yang–Mills | event | memory [GiB] |
 |---|---|---|---|---|---|---|
-| 256 | 8 | 0.5 | 7.9 | 1.3 | 10.3 | 0.26 |
-| 512 | 8 | 2.7 | 38.5 | 10.7 | 53.5 | 0.98 |
-| 800 | 1 | 21.1 | 423 | 93.6 | 548 | 2.36 |
-| 800 | 8 | 6.8 | 99.9 | 20.5 | 130.5 | 2.36 |
-| 800 | 16 | 7.0 | 86.8 | 18.0 | 114.7 | 2.36 |
-| 1024 | 8 | 11.3 | 166 | 55.8 | 238 | 3.87 |
-| 1536 | 8 | 25.6 | 380 | 298 | 715 | 8.66 |
+| 256 | 8 | 0.6 | 15.6 | 2.3 | 19.3 | 0.26 |
+| 512 | 8 | 2.9 | 66.2 | 15.9 | 87.6 | 0.98 |
+| 800 | 1 | 31.3 | 615 | 151 | 823 | 2.36 |
+| 800 | 8 | 6.4 | 157.6 | 39.1 | 208.7 | 2.36 |
+| 800 | 16 | 7.9 | 104.0 | 31.5 | 147.5 | 2.36 |
+| 800 | 48 | 7.1 | 70.1 | 22.9 | 103.1 | 2.36 |
+| 800 | 96 | 7.6 | 75.7 | 30.9 | 117.0 | 2.36 |
+| 1024 | 8 | 11.8 | 313 | 107 | 441 | 3.86 |
+| 1536 | 8 | 27.6 | 584 | 436 | 1067 | 8.65 |
 
 - **JIMWLK** takes most of an event of the example input (three quarters
-  at 800²). A step takes 0.34 s at 800² with 8 threads and scales like N²
-  (1.29 s at 1536²).
+  at 800²). A step takes 0.54 s at 800² with 8 threads and scales like N²
+  (1.99 s at 1536²).
 - **The Yang–Mills column** includes the observables at the final time,
   among them the Coulomb gauge fixing for the gluon multiplicity. Its
-  number of iterations depends on the event (80 at 800², 168 at 1024², 495
+  number of iterations depends on the event (80 at 800², 169 at 1024², 487
   at 1536²), so this column does not scale smoothly with N: at 1536², the
-  gauge fixing takes 226 of its 298 s, the 204 Yang–Mills steps 64 s.
-- **Threads:** 8 threads are 4.2 times as fast as one, 16 threads 4.8
-  times.
+  gauge fixing takes 336 of its 436 s, the 205 Yang–Mills steps 85 s.
+- **Threads:** 8 threads are 3.9 times as fast as one, 16 threads 5.6
+  times and 48 threads (one processor) 8.0 times; with 96 threads on both
+  processors the event is slower again (7.0). The Yang–Mills steps scale
+  almost ideally (42 times with 48 threads), the JIMWLK evolution reaches
+  8.8.
+
+On a laptop (Intel Core i7-13700HX, 8 threads), the event at 800² takes
+132 s (the CPU runs of the GPU comparison, see "Running on a GPU" in the
+main `README.md`).
 
 ### JIMWLK step size
 

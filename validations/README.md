@@ -455,15 +455,16 @@ from the example `input` (`--template`). The results go to
 `<datadir>/symmetries_summary.json` (default `./symmetries_output`). At
 64², L = 24 fm, `maxTime 0.3`: (0) is bit-identical; in (a) 3.7% of the
 T^μν points differ and the observables by at most 0.8% (dN/dy); in (b) 11%
-and 0.9%. In the setup of the paper (256², L = 30 fm, 30 s), T^μν and the
-observables of (0) are bit-identical (the gluon spectrum to 1·10⁻¹¹); in
+and 0.9%. In the setup of the paper (256², L = 30 fm, 30 s), all outputs of
+(0), the gluon spectrum included, are bit-identical with the deterministic
+FFT build; in
 (a) 0.4% of the T^μν points differ, dN/dy by 1.4% and the other
-observables by at most 0.2%; in (b) 1.5% of the points, dN/dy by 0.8% and
+observables by at most 0.2%; in (b) 1.5% of the points, dN/dy by 0.9% and
 the others by at most 0.3%. These lattices are coarse for the example
 input (g²μ a ≈ 3 at 256²), and its strong-field cells have several
 solutions. On its own lattice (`--size 800`, 4.5 minutes with 16 threads),
 no T^μν point of (a) or (b) differs beyond rounding: T^μν agrees to
-1·10⁻⁸, the hydro fields to 6·10⁻⁵, and the observables exactly.
+1·10⁻⁸, the hydro fields to 1.5·10⁻⁴, and the observables exactly.
 
 ### Dilute limit
 
@@ -528,33 +529,33 @@ cd dilute_limit
 # quick test: 64², five g²μ (a few seconds)
 python3 dilute_limit.py --ipglasma-path ../.. --quick --max-workers 6
 # the setup of the paper: 256², L = 3.2 fm (ħc/a = 16 GeV), m = 1 GeV
-python3 dilute_limit.py --ipglasma-path ../.. --max-workers 8
+python3 dilute_limit.py --ipglasma-path ../.. --max-workers 8 --lo-seeds 128
 ```
 
-With the defaults (2 minutes with 4 workers of 2 threads), the exponents are
+With `--lo-seeds 128` (8 minutes with 8 workers of 2 threads), the exponents are
 3.9997 ± 0.0002 (ε at τ → 0⁺), 4.014 ± 0.008 (τε) and 3.991 ± 0.002
 (dN/dy). At g²μ = 0.5, 1 and 2 GeV, τε falls 2%, 6% and 15% below the
 dilute scaling, and dN/dy 2.5%, 9% and 28%. In the window 2 GeV < k < 4.7 GeV
 the spectrum follows B ln(k/k₀) with k₀ = 1.5 m, within 8%. Against the
-leading order, with 16 configurations at g²μ = 0.05 GeV:
+leading order, with 128 configurations at g²μ = 0.05 GeV:
 
 | k [GeV] | k a | lattice / leading order |
 |---|---|---|
-| 0.3–2 | < 0.13 | 1.045 ± 0.020 |
-| 2–4.7 (the window) | 0.13–0.3 | 1.005 ± 0.006 |
-| 4.7–9.5 | 0.3–0.6 | 1.026 ± 0.003 |
-| 9.5–19 | 0.6–1.2 | 1.041 ± 0.002 |
+| 0.3–2 | < 0.13 | 1.013 ± 0.006 |
+| 2–4.7 (the window) | 0.13–0.3 | 1.007 ± 0.002 |
+| 4.7–9.5 | 0.3–0.6 | 1.019 ± 0.001 |
+| 9.5–19 | 0.6–1.2 | 1.035 ± 0.001 |
 
-- **The normalization agrees within 0.5% ± 0.6%** in the window, with no
-  free parameter. This tests every factor from the color charges to the
+- **The lattice spectrum lies 0.7% ± 0.2% above the leading order** in the
+  window, with no free parameter. This tests every factor from the color charges to the
   gluon number.
 - **Without the Bessel functions,** i.e. with the late-time formula, the
-  ratio oscillates between 0.77 and 1.32 below k ≈ 4 GeV, where kτ is only a
+  ratio oscillates between 0.72 and 1.31 below k ≈ 4 GeV, where kτ is only a
   few units at τ = 0.5 fm.
 - **Above the window,** the lattice spectrum lies a few percent higher. These
   are lattice artifacts; e.g. the estimator divides by the lattice ω = k̃ < k,
   which alone gives about (ka)²/24.
-- **dN/dy** is 1.050 ± 0.024 times the leading-order sum over the lattice
+- **dN/dy** is 1.031 ± 0.009 times the leading-order sum over the lattice
   modes; the few lowest modes, at k ≈ 2π/L, carry most of it.
 
 Before #139 the lattice of `useNucleus 0` had clamped edges. These turned

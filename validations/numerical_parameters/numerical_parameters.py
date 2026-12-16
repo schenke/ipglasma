@@ -674,11 +674,16 @@ def main():
     keys = ("b", "NpartList0.dat", "NcollList0.dat")
     same_geometry = all(all(g[k] == geometries[0][k] for k in keys)
                         for g in geometries)
-    # different color-charge seeds must give different events
+    # different color-charge seeds must give different events, compared on
+    # all observables of a run: dN/dy alone is read with six digits, and two
+    # of many seeds can share it (with 128 seeds, at a few points of a scan)
+    def event(p, cs):
+        return tuple(sorted(results[run_tag(dict(p, color_seed=cs))][1]
+                            .items()))
     differ = all(
-        len({results[run_tag(dict(p, color_seed=cs))][1]["dN/dy"]
-             for cs in color_seeds if run_tag(dict(p, color_seed=cs))
-             in results}) == len(color_seeds)
+        len({event(p, cs) for cs in color_seeds
+             if run_tag(dict(p, color_seed=cs)) in results})
+        == len(color_seeds)
         for scan in points.values() for p in scan) if len(color_seeds) > 1 \
         else True
 

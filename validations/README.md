@@ -1262,9 +1262,10 @@ exactly 144 steps of 0.003, at `jimwlkDs` 0.003, 0.0015, 0.00075 and
 ```bash
 # quick test: 128², L = 30 fm, three step sizes, 2 seeds (20 s)
 python3 example_input_step_size.py --ipglasma-path ../.. --quick --max-workers 3
-# 768², L = 22.5 fm, 8 seeds (3.4 hours with 3 workers of 8 threads)
-python3 example_input_step_size.py --ipglasma-path ../.. --seeds 8 \
-    --threads 8 --max-workers 3
+# 768², L = 22.5 fm, 128 seeds (10.6 hours with 12 workers of 8 threads on
+# a node with 96 cores)
+python3 example_input_step_size.py --ipglasma-path ../.. --seeds 128 \
+    --threads 8 --max-workers 12
 # 256², L = 30 fm, 128 seeds (82 minutes with 12 workers of 4 threads)
 python3 example_input_step_size.py --ipglasma-path ../.. --size 256 --L 30 \
     --seeds 128 --threads 4 --max-workers 12
@@ -1273,28 +1274,31 @@ python3 example_input_step_size.py --ipglasma-path ../.. --size 256 --L 30 \
 The deviation from zero step at `jimwlkDs 0.003` is (dN/dy with the
 projection, the default):
 
-| | 768², L = 22.5 fm, 8 seeds | 256², L = 30 fm, 128 seeds |
+| | 768², L = 22.5 fm, 128 seeds | 256², L = 30 fm, 128 seeds |
 |---|---|---|
-| Q_s, all | +0.5% ± 0.4% | +0.15% ± 0.08% |
-| Q_s, dilute third | +1.1% ± 0.6% | +0.06% ± 0.13% |
-| Q_s, dense third | +0.4% ± 0.4% | +0.07% ± 0.10% |
-| dN/dy | +0.6% ± 2.1% | +0.29% ± 0.66% |
-| dE/dη | +3.3% ± 0.7% | +0.27% ± 0.18% |
+| Q_s, all | +0.83% ± 0.11% | +0.15% ± 0.08% |
+| Q_s, dilute third | +0.74% ± 0.14% | +0.06% ± 0.13% |
+| Q_s, dense third | +0.85% ± 0.11% | +0.07% ± 0.10% |
+| dN/dy | +2.65% ± 0.55% | +0.29% ± 0.66% |
+| dE/dη | +3.80% ± 0.14% | +0.27% ± 0.18% |
 
-- **Q_s and dN/dy:** within about 1% (Q_s) and 2% (dN/dy) of zero step at
-  0.003, as in the constant-g²μ setup above.
-- **Seeds:** even with 8 and 16 events, the error of dN/dy is about 2%,
-  close to its 3% tolerance, so fewer seeds can fail the check by chance.
+- **Q_s and dN/dy:** within 1% (Q_s) of zero step at 0.003, as in the
+  constant-g²μ setup above. dN/dy comes close to the 3% of the check on
+  768² (+2.7% ± 0.6%); like that of dE/dη, the step error of both grows on
+  finer lattices (Q_s from 0.15% on 256² to 0.83% on 768²).
+- **Seeds:** the error of dN/dy on 768² is 0.6% with 128 seeds and about
+  2% with 8; since its deviation there is close to the 3% of the check, a
+  run with few seeds can fail it by chance.
 - **dE/dη:** its step error grows on finer lattices. It sits in the hard
   tail of the evolved spectrum, which the coarse lattice cuts off (the same
   tail makes the energy converge slowly in the lattice spacing, see
-  `numerical_parameters/`). At 0.0015 it is 1.6% ± 0.3% at 768²; at
+  `numerical_parameters/`). At 0.0015 it is 1.9% ± 0.1% at 768²; at
   1536², L = 22.5 fm (a = 0.015 fm), it is 10% at 0.003 (see the JIMWLK
   scan of `numerical_parameters`). For the lattice of the example input
-  (a = 0.0375 fm), which was not run, an interpolation gives about 2–3%.
-- **ε₂ and ε₃** (at b = 0, from fluctuations alone): −6.9% ± 6.5% and
-  −8.0% ± 5.0% at 0.003 on 768², consistent with no dependence on the
-  step within two standard deviations.
+  (a = 0.0375 fm), which was not run, an interpolation gives about 3%.
+- **ε₂ and ε₃** (at b = 0, from fluctuations alone): +0.2% ± 1.2% and
+  +0.2% ± 1.2% at 0.003 on 768² (−1.1% ± 1.8% and +0.6% ± 1.6% on 256²),
+  consistent with no dependence on the step.
 
 ### Vector meson production validation
 

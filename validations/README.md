@@ -796,19 +796,20 @@ With the commands below (2 workers of 12 threads):
   and 4511, 4576, 4552 and 4580 at 1 fm (+0.6% ± 0.5%), where the spread
   between the seeds is about 25% smaller.
   In these dilute events, 2|E|²/ω is 8% above the projection at 1 fm.
-- **ε₂ at b = 7.5 fm** (L = 30 fm, eight seeds without JIMWLK, four with;
-  about 1 and 1.3 hours) converges at the percent level, while dE/dη
-  changes by +3.2% ± 1.1% without and +10.6% ± 1.3% with JIMWLK in the
-  last step:
+- **ε₂ at b = 7.5 fm** (L = 30 fm, 128 seeds without and with JIMWLK;
+  3.1 and 8.3 hours with 12 workers of 8 threads) is within 1% of the
+  finest lattice from 256² on, while dE/dη changes by +3.7% ± 0.3% without
+  and +11.6% ± 0.4% with JIMWLK in the last step:
 
 | size | 128 | 256 | 512 | 768 | 1024 | 1280 | 1536 |
 |---|---|---|---|---|---|---|---|
 | a [fm] | 0.234 | 0.117 | 0.059 | 0.039 | 0.029 | 0.023 | 0.020 |
-| ε₂ | 0.493 | 0.472 | 0.464 | 0.462 | 0.464 | 0.472 | 0.464 |
-| ε₂ with JIMWLK | | | | 0.458 | 0.475 | 0.466 | 0.467 |
+| ε₂ | 0.498 | 0.469 | 0.466 | 0.467 | 0.467 | 0.467 | 0.468 |
+| ε₂ with JIMWLK | | | | 0.467 | 0.464 | 0.466 | 0.465 |
 
-The errors of ε₂ are 0.003–0.005 without and 0.004–0.008 with JIMWLK; the
-last step is −1.7% ± 1.2% and +0.2% ± 1.8%.
+The errors of ε₂ are 0.001–0.002 without and 0.001 with JIMWLK; the last
+step is +0.3% ± 0.3% and −0.1% ± 0.4%. With JIMWLK, dN/dy still grows by
+3.5% ± 0.9% in the last step, which the check flags.
 
 ```bash
 # the size scan with JIMWLK
@@ -828,10 +829,10 @@ python3 numerical_parameters.py --ipglasma-path ../.. --x 0.01 \
 # b = 7.5 fm, without and with JIMWLK
 python3 numerical_parameters.py --ipglasma-path ../.. --b 7.5 --L 30 \
     --sizes 128 256 512 768 1024 1280 1536 --ny --m --uniform-sizes \
-    --color-seeds 8 --datadir ./output_b7.5
+    --color-seeds 128 --datadir ./output_b7.5
 python3 numerical_parameters.py --ipglasma-path ../.. --jimwlk --b 7.5 \
     --L 30 --sizes 768 1024 1280 1536 --ny --m --uniform-sizes \
-    --color-seeds 4 --datadir ./output_b7.5
+    --color-seeds 128 --datadir ./output_b7.5
 ```
 
 `--ipglasma-path` is a directory with the `ipglasma` executable,

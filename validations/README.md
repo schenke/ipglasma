@@ -695,11 +695,11 @@ and `m` of the input, for g²μ a = 2.4 to 0.15 (sizes 32 to 512):
 | size | 32 | 64 | 128 | 256 | 512 |
 |---|---|---|---|---|---|
 | g²μ a | 2.38 | 1.19 | 0.59 | 0.30 | 0.15 |
-| dN/dy | 3690 | 4847 | 5099 | 5281 | 5298 |
-| dE/dη (0.4 fm) [GeV] | 12042 | 22434 | 28605 | 32970 | 35247 |
+| dN/dy | 3652 | 4779 | 5128 | 5266 | 5293 |
+| dE/dη (0.4 fm) [GeV] | 11879 | 22026 | 28442 | 32656 | 35050 |
 
 dN/dy is within about 4% of its limit for g²μ a ≲ 0.6, while dE/dη still
-grows by 6.9% ± 0.9% from g²μ a = 0.3 to 0.15 (eight seeds). The energy
+grows by 7.3% ± 0.2% from g²μ a = 0.3 to 0.15 (128 seeds). The energy
 sits in modes up to several g²μ, where the gluon spectrum falls like 1/k⁴,
 and converges only like a: its deficit is about 0.2–0.4 g²μ a, so 5% needs
 g²μ a ≈ 0.12–0.25 (the energy density at τ = 0 even diverges like ln² a, T. Lappi,
@@ -720,30 +720,36 @@ small or too large (with one seed, the tolerance alone applies). For an
 observable that fails, it prints a prominent `WARNING: NOT CONVERGED IN THE
 LATTICE SPACING` with the change and an estimate of the remaining deviation
 from an extrapolation linear in a, marks the panel in the figure, and lists
-it under `not_converged` in the summary. With eight seeds
-(`--color-seeds 8`, about two hours with 2 workers of 12 threads; the
-default four take one), the results are
+it under `not_converged` in the summary. With 128 seeds
+(`--color-seeds 128`, 6.7 hours with 12 workers of 8 threads on a node
+with 96 cores; the default four take about an hour with 2 workers of 12
+threads), the results are
 
 | size | 96 | 192 | 384 | 768 | 1024 | 1280 |
 |---|---|---|---|---|---|---|
 | a [fm] | 0.234 | 0.117 | 0.059 | 0.029 | 0.022 | 0.018 |
-| dN/dy | 7135 | 12389 | 16594 | 18696 | 18896 | 19227 |
-| dE/dη (0.4 fm) [GeV] | 7848 | 23843 | 44850 | 59312 | 64311 | 66972 |
+| dN/dy | 7056 | 12446 | 16430 | 18339 | 18786 | 19155 |
+| dE/dη (0.4 fm) [GeV] | 7790 | 23635 | 43937 | 58986 | 63740 | 66671 |
 
-dN/dy changes by +1.8% ± 1.7% in the last step, so it converges. dE/dη
-still grows by 4.1% ± 0.5%, and the linear extrapolation puts its value at
-a = 0 about 16% above the finest lattice (6% for the constant g²μ):
+dN/dy still grows by 2.4% and 2.0% ± 0.3% in the last two steps, which
+the check flags: the median g²μ a is 0.48 on the finest lattice, but the
+densest hot spots still have g²μ a ≈ 1.5 (for the constant g²μ, dN/dy
+changes by only 0.5% ± 0.2% from g²μ a = 0.3 to 0.15). On 768²
+(a = 0.029 fm), dN/dy is 4.3% below the finest lattice. dE/dη still grows
+by 4.6% ± 0.2%, and the linear extrapolation puts its value at a = 0 about
+18% above the finest lattice (7% for the constant g²μ):
 converging the energy to the percent level would need lattice spacings far
 below 0.018 fm, so its dependence on a has to be quoted as a systematic
 uncertainty. At b = 0, ε₂ and ε₃ come from fluctuations alone; their
 dependence on a is tested at b = 7.5 fm (below). The `Ny` scan (at 768²)
-converges for dN/dy by `Ny` ≈ 25–50 (18164, 18696 and 18432 for `Ny` 25,
-50 and 100); the `m` scan changes dN/dy from 26450 (`m 0.1`) to 13048
+gives dN/dy 18077, 18339 and 18622 for `Ny` 25, 50 and 100, i.e.
++1.5% ± 0.3% and +1.5% ± 0.4% per doubling, and dE/dη +4.9% and +2.6%
+(± 0.2%); the `m` scan changes dN/dy from 26063 (`m 0.1`) to 13091
 (`m 0.8`) at fixed `QsMuRatio`, which changes the physical Q_s. dN/dy is
 the projection onto the free Bjorken modes (`gluonSpectrumEstimator 1`,
 the default); 2|E|²/ω (`0`) gives, on the same events at 0.4 fm, between
-0.6% less and 1.5% more on average in the size scan (single events within
-4%) and 1.1–3.6% less for the constant g²μ.
+0.2% and 1.5% more on average in the size scan (single events within 5%)
+and 0.8–3.6% less for the constant g²μ.
 
 ```bash
 cd numerical_parameters
@@ -751,9 +757,13 @@ cd numerical_parameters
 # sizes 32 and 64, 2 seeds (6 s with 8 workers)
 python3 numerical_parameters.py --ipglasma-path ../.. --quick --max-workers 8
 # the defaults: sizes 96-1280, Ny 1-100, m 0.1-0.8 GeV, the constant g²μ
-# at sizes 32-512, 4 seeds (an hour); the paper uses 8 seeds (two hours)
+# at sizes 32-512, 4 seeds (an hour with 2 workers of 12 threads)
 python3 numerical_parameters.py --ipglasma-path ../.. --threads 12 \
-    --max-workers 2 --color-seeds 8
+    --max-workers 2
+# the setup of the paper: 128 seeds, 2432 runs (6.7 hours with 12 workers
+# of 8 threads on a node with 96 cores)
+python3 numerical_parameters.py --ipglasma-path ../.. --threads 8 \
+    --max-workers 12 --color-seeds 128
 ```
 
 **Where the energy sits in k_T.** For each lattice of the size scans, the
@@ -775,7 +785,7 @@ shows k⁴ dN/d²k of each lattice. For the constant g²μ, the energy below
 2g²μ does not grow on finer lattices; all of the growth is above. The two
 estimates agree within about 1% on the two finest lattices, which puts the
 deficit at about 0.2 g²μ a with the projection (0.3 with 2|E|²/ω in the
-discussion of #134); the extrapolation of dE/dη linear in a gives 0.4.
+discussion of #134); the extrapolation of dE/dη linear in a gives 0.5.
 
 **With JIMWLK, and at another x.**
 - **`--jimwlk`:** evolves the Wilson lines of all runs with the JIMWLK
@@ -805,12 +815,12 @@ With the commands below (2 workers of 12 threads):
   at 1536². The energy of JIMWLK-evolved Wilson lines therefore depends on
   a much more strongly than without JIMWLK. dN/dy changes by +6.5% ± 2.9%
   in the last step: within the check, but not clearly converged.
-- **At x = 0.01 without JIMWLK** (eight seeds, 40 and 60 minutes with
-  3 workers of 8 threads): p ≈ 0.4, and dE/dη (7923, 8277, 8413 and
-  8634 GeV) grows by 4.5%, 1.6% and 2.6% ± 0.7%, about linearly in a. dN/dy
-  is 5220, 5341, 5154 and 5312 at 0.4 fm (+3.1% ± 3.4% in the last step;
-  its zig-zag is within the errors) and 4521, 4559, 4544 and 4563 at 1 fm
-  (+0.4% ± 2.4%), where the spread between the seeds is about 30% smaller.
+- **At x = 0.01 without JIMWLK** (128 seeds, 2.2 and 3.6 hours with
+  12 workers of 8 threads): p ≈ 0.4, and dE/dη (7904, 8245, 8431 and
+  8596 GeV) grows by 4.3%, 2.3% and 2.0% ± 0.2%, about linearly in a. dN/dy
+  is 5238, 5358, 5278 and 5328 at 0.4 fm (+0.9% ± 0.7% in the last step)
+  and 4511, 4576, 4552 and 4580 at 1 fm (+0.6% ± 0.5%), where the spread
+  between the seeds is about 25% smaller.
   In these dilute events, 2|E|²/ω is 8% above the projection at 1 fm.
 - **ε₂ at b = 7.5 fm** (L = 30 fm, eight seeds without JIMWLK, four with;
   about 1 and 1.3 hours) converges at the percent level, while dE/dη
@@ -837,10 +847,10 @@ python3 numerical_parameters.py --ipglasma-path ../.. --jimwlk \
     --uniform-sizes --color-seeds 2 --datadir ./output_ds0.0015
 # the Wilson lines at x = 0.01 without JIMWLK, at 0.4 and 1 fm
 python3 numerical_parameters.py --ipglasma-path ../.. --x 0.01 \
-    --sizes 768 1024 1280 1536 --ny --m --uniform-sizes --color-seeds 8
+    --sizes 768 1024 1280 1536 --ny --m --uniform-sizes --color-seeds 128
 python3 numerical_parameters.py --ipglasma-path ../.. --x 0.01 \
     --maxtime 1 --sizes 768 1024 1280 1536 --ny --m --uniform-sizes \
-    --color-seeds 8
+    --color-seeds 128
 # b = 7.5 fm, without and with JIMWLK
 python3 numerical_parameters.py --ipglasma-path ../.. --b 7.5 --L 30 \
     --sizes 128 256 512 768 1024 1280 1536 --ny --m --uniform-sizes \

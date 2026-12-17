@@ -803,18 +803,19 @@ discussion of #134); the extrapolation of dE/dη linear in a gives 0.5.
   `--uniform-sizes` with no values the constant g²μ, which does not depend
   on x.
 
-With the commands below (2 workers of 12 threads):
-- **With JIMWLK** (four seeds, 1.6 hours): dE/dη is 48048, 58045, 65102
-  and 72770 GeV, i.e. it grows by 21%, 12% and 12% in the three steps
-  (+11.8% ± 1.3% in the last), as the evolution hardens the tail to
-  p ≈ 1.35. Part of this is the error of the JIMWLK step, which grows on
+With the commands below:
+- **With JIMWLK** (128 seeds, 9.5 hours with 12 workers of 8 threads): dE/dη
+  is 47795, 57148, 65108 and 72199 GeV, i.e. it grows by 19.6%, 13.9% and
+  10.9% ± 0.2% in the three steps, as the evolution hardens the tail to
+  p ≈ 1.3. Part of this is the error of the JIMWLK step, which grows on
   finer lattices (see `jimwlk_step_size`): with `jimwlkDs` 0.0015 as well
-  (two seeds), the extrapolation to zero step, 2E(0.0015) − E(0.003), gives
-  45972, 53490, 59700 and 66256 GeV, still +16%, +12% and +11% (± 2–3%)
-  per step, while the step error at 0.003 is 4% of dE/dη at 768² and 10%
-  at 1536². The energy of JIMWLK-evolved Wilson lines therefore depends on
-  a much more strongly than without JIMWLK. dN/dy changes by +6.5% ± 2.9%
-  in the last step: within the check, but not clearly converged.
+  (128 seeds, 15.3 hours), the extrapolation to zero step,
+  2E(0.0015) − E(0.003), gives 45988, 54333, 60366 and 65234 GeV, still
+  +18.2%, +11.1% and +8.1% ± 0.4% per step, about linearly in a, while the
+  step error at 0.003 is 3.9% of dE/dη at 768² and 10.7% at 1536². The
+  energy of JIMWLK-evolved Wilson lines therefore depends on a much more
+  strongly than without JIMWLK. dN/dy changes by +3.5% ± 0.5% in the last
+  step at 0.003, which the check flags, but by +0.3% ± 1.2% at zero step.
 - **At x = 0.01 without JIMWLK** (128 seeds, 2.2 and 3.6 hours with
   12 workers of 8 threads): p ≈ 0.4, and dE/dη (7904, 8245, 8431 and
   8596 GeV) grows by 4.3%, 2.3% and 2.0% ± 0.2%, about linearly in a. dN/dy
@@ -840,12 +841,14 @@ step is +0.3% ± 0.3% and −0.1% ± 0.4%. With JIMWLK, dN/dy still grows by
 ```bash
 # the size scan with JIMWLK
 python3 numerical_parameters.py --ipglasma-path ../.. --jimwlk \
-    --sizes 768 1024 1280 1536 --ny --m --uniform-sizes --color-seeds 4
+    --sizes 768 1024 1280 1536 --ny --m --uniform-sizes --color-seeds 128 \
+    --threads 8 --max-workers 12
 # the same at half the step, for the extrapolation to zero step
 sed 's/^jimwlkDs .*/jimwlkDs 0.0015/' ../../input > input_ds0.0015
 python3 numerical_parameters.py --ipglasma-path ../.. --jimwlk \
     --template input_ds0.0015 --sizes 768 1024 1280 1536 --ny --m \
-    --uniform-sizes --color-seeds 2 --datadir ./output_ds0.0015
+    --uniform-sizes --color-seeds 128 --threads 8 --max-workers 12 \
+    --datadir ./output_ds0.0015
 # the Wilson lines at x = 0.01 without JIMWLK, at 0.4 and 1 fm
 python3 numerical_parameters.py --ipglasma-path ../.. --x 0.01 \
     --sizes 768 1024 1280 1536 --ny --m --uniform-sizes --color-seeds 128
@@ -1209,9 +1212,10 @@ were extracted):
   kernel, the mean-field limit of this JIMWLK evolution, from the mean
   dipole correlator of the initial Wilson lines (RK4 on a logarithmic grid
   in r, converged to 0.2%).
-- **Checks:** the initial Wilson lines agree, the step is of first order,
-  and Q_s at zero step agrees with the curve of the same prescription in
-  Fig. 6 within 10%. With `sqrt`, also: BK reproduces λ of Fig. 11 of the
+- **Checks:** the initial Wilson lines agree, Q_s at zero step from the
+  first-order fit agrees within 2% with the quadratic extrapolation through
+  all three steps at the final y, and Q_s at zero step agrees with the
+  curve of the same prescription in Fig. 6 within 10%. With `sqrt`, also: BK reproduces λ of Fig. 11 of the
   paper within 2%, and JIMWLK at zero step is slower than BK. If the summary
   of the other prescription with the same settings is in `--datadir`, also:
   the noise coupling gives a smaller Q_s at zero step at every y > 0.
@@ -1320,7 +1324,7 @@ projection, the default):
   tail of the evolved spectrum, which the coarse lattice cuts off (the same
   tail makes the energy converge slowly in the lattice spacing, see
   `numerical_parameters/`). At 0.0015 it is 1.9% ± 0.1% at 768²; at
-  1536², L = 22.5 fm (a = 0.015 fm), it is 10% at 0.003 (see the JIMWLK
+  1536², L = 22.5 fm (a = 0.015 fm), it is 11% at 0.003 (see the JIMWLK
   scan of `numerical_parameters`). For the lattice of the example input
   (a = 0.0375 fm), which was not run, an interpolation gives about 3%.
 - **ε₂ and ε₃** (at b = 0, from fluctuations alone): +0.2% ± 1.2% and

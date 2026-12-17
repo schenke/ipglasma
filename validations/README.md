@@ -1203,7 +1203,8 @@ were extracted):
 
   The coupling freezes at 0.76, against 0.36 in the example input.
 - **Runs:** `jimwlkDs` 0.001, 0.0005 and 0.00025 from the same initial Wilson
-  lines (two seeds, four configurations), to y = 8, with snapshots at every
+  lines (`--seeds`; two seeds, four configurations, by default; the results
+  below have 64 seeds, 128 configurations), to y = 8, with snapshots at every
   unit of y.
 - **Analysis:** at each y, ln Q_s is fitted against the step as above and
   extrapolated to zero step; the evolution speed λ = d ln Q_s²/dy comes from
@@ -1224,46 +1225,51 @@ were extracted):
 cd jimwlk_step_size
 # quick test: 256², to y = 4, jimwlkDs 0.002, 0.001, 0.0005 (4 minutes)
 python3 lappi_mantysaari.py --ipglasma-path ../.. --quick --max-workers 3
-# the setup of the paper (3.6 hours with 4 workers of 6 threads)
-python3 lappi_mantysaari.py --ipglasma-path ../.. --threads 6 --max-workers 4
+# the setup of the paper with 128 configurations (19 hours with 24 workers
+# of 4 threads)
+python3 lappi_mantysaari.py --ipglasma-path ../.. --seeds 64 --threads 4 --max-workers 24
 # the same with the noise coupling, in the same --datadir to compare the two
-# (5.5 hours with --threads 7 --max-workers 2)
-python3 lappi_mantysaari.py --ipglasma-path ../.. --threads 6 --max-workers 4 \
+# (24 hours)
+python3 lappi_mantysaari.py --ipglasma-path ../.. --seeds 64 --threads 4 --max-workers 24 \
     --prescription noise
 ```
 
 The summary and the figure of the noise coupling are
 `lappi_mantysaari_noise_summary.json` and `lappi_mantysaari_noise.pdf`.
 
-With the defaults, the step is again of first order in both prescriptions,
-but its error per unit of step and of rapidity is about 30 times larger than
-above:
+With 128 configurations, the error of the step is again essentially of first
+order in both prescriptions, but per unit of step and of rapidity it is about
+30 times larger than above:
 
 | Q_s/Λ_QCD at y = 8 | square root | noise |
 |---|---|---|
-| `jimwlkDs 0.001` | 33.1 | 22.0 |
-| `jimwlkDs 0.0005` | 30.2 | 20.4 |
-| `jimwlkDs 0.00025` | 28.7 | 19.4 |
-| zero step | 27.3 | 18.6 |
+| `jimwlkDs 0.001` | 33.2 | 22.1 |
+| `jimwlkDs 0.0005` | 30.1 | 20.2 |
+| `jimwlkDs 0.00025` | 28.5 | 19.2 |
+| zero step | 27.1 | 18.4 |
 | BK | 30.2 | |
 | Fig. 6 of the paper | 28.5 | 19.4 |
 
 - **The paper matches a step of about 0.00025** in both prescriptions: Q_s
-  within 1% of its Fig. 6 at y = 4 and 8 (square root 11.76 and 28.69
-  against 11.76 and 28.53, noise 8.66 and 19.35 against 8.74 and 19.37),
-  and λ along its Fig. 8 (the noise coupling within 6%).
-- **First order:** at y = 8, the fitted order is 0.84 [0.63, 1.03] with the
-  square root and 0.61 [0.22, 1.04] with the noise coupling. The noise
-  coupling evolves more slowly, so its error is somewhat smaller, 4.3% in
-  Q_s at y = 8 with 0.00025 against 4.9%, but it is the same fraction,
-  about 2.5%, of the growth of ln Q_s.
+  within 1.5% of its Fig. 6 at y = 4 and 8 (square root 11.67 and 28.50
+  against 11.76 and 28.53, noise 8.61 and 19.23 against 8.74 and 19.37),
+  and λ within 3% of its Fig. 8.
+- **First order:** at y = 8, the fitted order is 0.82 [0.79, 0.86] with the
+  square root and 0.80 [0.75, 0.86] with the noise coupling. With 128
+  configurations, the fit resolves the higher orders of the step (χ² 24 and
+  12 for one degree of freedom), but they change Q_s at zero step only by
+  0.9% (the quadratic extrapolation through all three steps). The noise
+  coupling evolves more slowly, so its error is somewhat smaller, 4.6% in
+  Q_s at y = 8 with 0.00025 against 5.1%, but it is about the same fraction
+  of the growth of ln Q_s, 2.8% against 2.5%.
 - **The noise coupling is slower:** at zero step, its Q_s is smaller at
   every y > 0, by as much as in the paper (Q_s noise/square root 0.68 at
   y = 8, as in its Fig. 6).
 - **BK** reproduces λ of Fig. 11 within 0.6%.
-- **At zero step,** λ of JIMWLK with the square root is 3–8% below BK for
-  Q_s/Λ_QCD = 10–25, so JIMWLK is slower than BK, as in the paper (where
-  the difference is about 5% in Q_s at y = 7.8, here 9%).
+- **At zero step,** λ of JIMWLK with the square root is 5–8% below BK for
+  Q_s/Λ_QCD = 4–25 (statistical errors below 1%), so JIMWLK is slower than
+  BK, as in the paper (where the difference is about 5% in Q_s at y = 7.8,
+  here 10% at y = 8).
 
 The step itself is normalized correctly: in a fixed-coupling evolution (128²,
 `jimwlkDs 0.0002`) dD/dy agrees within 1–3% with the exact first Balitsky

@@ -47,8 +47,11 @@ the square-root prescription, all with c = 0.2.
 The script checks that
 
   1. the initial Wilson lines are the same for all step sizes,
-  2. ln Q_s at the final y is consistent with a first-order step (p-value
-     above --min-p-value),
+  2. at the final y, Q_s at zero step from the first-order fit agrees
+     within --extrapolation-tolerance with the quadratic extrapolation
+     through all step sizes (the first-order fit with its chi^2 and the
+     order p are printed; with many configurations they resolve the
+     higher orders of the step, so they are not a check),
   3. (sqrt) the BK solution reproduces lambda of Fig. 11 within
      --bk-tolerance (this tests the coupling and its scale, independent of
      the lattice),
@@ -266,6 +269,12 @@ def analyze(runs, settings):
             "slope_error": fit["slope_error"], "chi2": fit["chi2"],
             "dof": fit["dof"], "p_value": fit["p_value"],
             "order": fit["order"], "order_interval": fit["order_interval"],
+            # Q_s(0) of the quadratic through the means of all step sizes
+            # over Q_s(0) of the first-order fit, minus 1
+            "quadratic_deviation": float(np.expm1(
+                np.polyfit(ds_list, lnq[:, :, iy].mean(axis=0),
+                           len(ds_list) - 1)[-1] - fit["zero"]))
+            if len(ds_list) > 2 else 0.,
             # Q_s(ds)/Q_s(0) - 1 from the fit
             "deviation": [float(np.expm1(fit["slope"] * ds))
                           for ds in ds_list]})
@@ -302,8 +311,10 @@ def checks_for(result, settings):
     checks = {"same initial Wilson lines for all step sizes":
               bool(result["initial_spread"] < 1e-10)}
     final = result["fits"][-1]
-    checks["ln Q_s at the final y is consistent with first order"] = bool(
-        final["p_value"] > settings["min_p_value"])
+    checks["at the final y, the first-order and quadratic extrapolations "
+           f"of Q_s agree within {settings['extrapolation_tolerance']:g}"] = \
+        bool(abs(final["quadratic_deviation"])
+             < settings["extrapolation_tolerance"])
     zero_final = np.exp(np.array(result["ln_qs_zero"])[:, -1])
     if result["bk"]:
         checks["at zero step, JIMWLK is slower than BK"] = bool(
@@ -380,7 +391,8 @@ def print_result(result):
           + f"; first order: chi2 {final['chi2']:.2f}/{final['dof']} "
           f"(p = {final['p_value']:.2f}), order {final['order']:.2f} "
           f"[{final['order_interval'][0]:.2f}, "
-          f"{final['order_interval'][1]:.2f}]")
+          f"{final['order_interval'][1]:.2f}]; quadratic extrapolation "
+          f"{final['quadratic_deviation']:+.4f}")
     ref = result["reference"]
     fig8 = np.array(ref["fig8_jimwlk"]) if ref else None
     fig11 = np.array(ref["fig11_bk"]) if ref and ref["fig11_bk"] else None
@@ -516,7 +528,11 @@ def main():
     parser.add_argument("--fig6-tolerance", type=float, default=0.1,
                         help="largest relative deviation of Q_s at zero "
                              "step from Fig. 6")
-    parser.add_argument("--min-p-value", type=float, default=0.01)
+    parser.add_argument("--extrapolation-tolerance", type=float,
+                        default=0.02,
+                        help="largest relative difference of Q_s at zero "
+                             "step between the first-order and the "
+                             "quadratic extrapolation at the final y")
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--max-workers", type=int, default=1)
     parser.add_argument("--quick", action="store_true",

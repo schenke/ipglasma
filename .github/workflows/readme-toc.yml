@@ -1,47 +1,44 @@
-name: Update README table of contents
+name: README table of contents
 
-# Regenerates the table of contents of README.md (between the
-# <!-- toc --> and <!-- tocstop --> markers) with
-# .github/scripts/update_readme_toc.py and pushes a commit if it changed.
-# A commit pushed with GITHUB_TOKEN does not start other workflows, so this
-# cannot loop. On pull requests it only checks that the table is current.
+# Checks that the table of contents of README.md (between the
+# <!-- toc --> and <!-- tocstop --> markers) is up to date. If it is not,
+# the job fails and asks for it to be regenerated with
+#
+#     python3 .github/scripts/update_readme_toc.py
+#
+# and the result committed. Nothing is written to the repository, so the
+# job has a read-only token.
 on:
   push:
     branches: [devel, main]
-    paths: [README.md, .github/scripts/update_readme_toc.py]
+    paths:
+      - README.md
+      - .github/scripts/update_readme_toc.py
+      - .github/workflows/readme-toc.yml
   pull_request:
     branches: [devel, main]
-    paths: [README.md, .github/scripts/update_readme_toc.py]
-  workflow_dispatch:
+    paths:
+      - README.md
+      - .github/scripts/update_readme_toc.py
+      - .github/workflows/readme-toc.yml
 
 permissions:
-  contents: write
-
-concurrency:
-  group: readme-toc-${{ github.ref }}
-  cancel-in-progress: true
+  contents: read
 
 jobs:
-  toc:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Check the table of contents (pull requests)
-        if: github.event_name == 'pull_request'
-        run: python3 .github/scripts/update_readme_toc.py --check README.md
-
-      - name: Update the table of contents and push it
-        if: github.event_name != 'pull_request'
-        env:
-          BRANCH: ${{ github.ref_name }}
+      - name: Check the table of contents
         run: |
-          python3 .github/scripts/update_readme_toc.py README.md
-          if git diff --quiet README.md; then
-            echo "Table of contents already up to date."
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "README: update the table of contents" README.md
-            git push origin "HEAD:$BRANCH"
+          if ! python3 .github/scripts/update_readme_toc.py --check README.md; then
+            msg="The table of contents of README.md is out of date. Run"
+            msg="$msg 'python3 .github/scripts/update_readme_toc.py' in the"
+            msg="$msg repository root and commit README.md."
+            echo "::error file=README.md::$msg"
+            exit 1
           fi

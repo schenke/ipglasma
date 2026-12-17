@@ -49,9 +49,11 @@ The script checks that
   1. the initial Wilson lines are the same for all step sizes,
   2. at the final y, Q_s at zero step from the first-order fit agrees
      within --extrapolation-tolerance with the quadratic extrapolation
-     through all step sizes (the first-order fit with its chi^2 and the
-     order p are printed; with many configurations they resolve the
-     higher orders of the step, so they are not a check),
+     (a least-squares quadratic in the step through the means of all step
+     sizes, so --ds needs at least three distinct steps; the first-order
+     fit with its chi^2 and the order p are printed; with many
+     configurations they resolve the higher orders of the step, so they
+     are not a check),
   3. (sqrt) the BK solution reproduces lambda of Fig. 11 within
      --bk-tolerance (this tests the coupling and its scale, independent of
      the lattice),
@@ -269,12 +271,12 @@ def analyze(runs, settings):
             "slope_error": fit["slope_error"], "chi2": fit["chi2"],
             "dof": fit["dof"], "p_value": fit["p_value"],
             "order": fit["order"], "order_interval": fit["order_interval"],
-            # Q_s(0) of the quadratic through the means of all step sizes
-            # over Q_s(0) of the first-order fit, minus 1
+            # Q_s(0) of the least-squares quadratic through the means of
+            # all step sizes (at least three, see main) over Q_s(0) of the
+            # first-order fit, minus 1
             "quadratic_deviation": float(np.expm1(
-                np.polyfit(ds_list, lnq[:, :, iy].mean(axis=0),
-                           len(ds_list) - 1)[-1] - fit["zero"]))
-            if len(ds_list) > 2 else 0.,
+                np.polyfit(ds_list, lnq[:, :, iy].mean(axis=0), 2)[-1]
+                - fit["zero"])),
             # Q_s(ds)/Q_s(0) - 1 from the fit
             "deviation": [float(np.expm1(fit["slope"] * ds))
                           for ds in ds_list]})
@@ -543,6 +545,9 @@ def main():
     args = parser.parse_args()
     if args.quick:
         args.size, args.ymax, args.ds = 256, 4, [0.002, 0.001, 0.0005]
+    if len(set(args.ds)) < 3:
+        parser.error("--ds needs at least three distinct step sizes for the "
+                     "quadratic extrapolation")
     ratios = [max(args.ds) / ds for ds in args.ds]
     if any(abs(q - round(q)) > 1e-9 for q in ratios):
         parser.error("the largest step must be a multiple of each step")

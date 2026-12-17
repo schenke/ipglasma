@@ -16,6 +16,7 @@ Usage: update_readme_toc.py [file]   (exit status 0; prints whether it changed)
 
 import re
 import sys
+import unicodedata
 
 START = "<!-- toc -->"
 END = "<!-- tocstop -->"
@@ -34,6 +35,9 @@ def anchor(title, seen):
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", title)  # links -> text
     text = strip_html(text)  # GitHub keeps the spaces around it: "b-"
     text = re.sub(r"[`*]", "", text).lower()
+    # GitHub also drops superscript and subscript digits and fractions
+    # (Unicode category No: g²μ -> gμ), which Python's \w keeps
+    text = "".join(c for c in text if unicodedata.category(c) != "No")
     base = slug = re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
     while slug in seen:
         seen[base] += 1

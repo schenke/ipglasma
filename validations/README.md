@@ -48,6 +48,32 @@ The two regression tests parallelize over random seeds using
 working directory (`<datadir>/seed_<n>/`) and multiple events run
 simultaneously.
 
+## Contents
+
+<!-- The list below is generated: do not edit it by hand. After changing
+     the headings, run
+     python3 .github/scripts/update_readme_toc.py validations/README.md
+     (a check on pull requests fails if the list is out of date). -->
+<!-- toc -->
+
+- [Prerequisites](#prerequisites)
+- [Cached runs](#cached-runs)
+- [Running interactively](#running-interactively)
+  - [Eccentricity regression test (quick sanity check)](#eccentricity-regression-test-quick-sanity-check)
+  - [Dipole correlator of the MV model](#dipole-correlator-of-the-mv-model)
+  - [Lattice symmetries](#lattice-symmetries)
+  - [Dilute limit](#dilute-limit)
+  - [The two definitions of the gluon number](#the-two-definitions-of-the-gluon-number)
+  - [Dependence on a, Ny and m at a fixed geometry](#dependence-on-a-ny-and-m-at-a-fixed-geometry)
+  - [Constant-g2μ glasma](#constant-g2μ-glasma)
+  - [Device against CPU](#device-against-cpu)
+  - [Performance](#performance)
+  - [JIMWLK step size](#jimwlk-step-size)
+  - [Vector meson production validation](#vector-meson-production-validation)
+- [Running on a computing cluster (SLURM)](#running-on-a-computing-cluster-slurm)
+
+<!-- tocstop -->
+
 ## Prerequisites
 
 1. Build the `ipglasma` binary from the repository root:
@@ -821,7 +847,7 @@ python3 numerical_parameters.py --ipglasma-path ../.. --jimwlk --b 7.5 \
 `qs2Adj_vs_Tp_vs_Y_240.in`, `nucleusConfigurations/` and `tables/`. Runs are
 cached in their directories, so a rerun only runs what is missing.
 
-### Constant-g²μ glasma
+### Constant-g2μ glasma
 
 `constant_glasma/constant_glasma.py` (issue #126) tests the absolute
 normalization and the time dependence of the classical Yang-Mills part

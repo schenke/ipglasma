@@ -1,24 +1,27 @@
 name: README table of contents
 
-# Checks that the table of contents of README.md (between the
-# <!-- toc --> and <!-- tocstop --> markers) is up to date. If it is not,
-# the job fails and asks for it to be regenerated with
+# Checks that the tables of contents of README.md and validations/README.md
+# (between the <!-- toc --> and <!-- tocstop --> markers) are up to date.
+# If one is not, the job fails and asks for it to be regenerated with
 #
-#     python3 .github/scripts/update_readme_toc.py
+#     python3 .github/scripts/update_readme_toc.py <file>
 #
-# and the result committed. Nothing is written to the repository, so the
+# and the result committed. To check another file, add it to FILES and to
+# the paths below. Nothing is written to the repository, so the
 # job has a read-only token.
 on:
   push:
     branches: [devel, main]
     paths:
       - README.md
+      - validations/README.md
       - .github/scripts/update_readme_toc.py
       - .github/workflows/readme-toc.yml
   pull_request:
     branches: [devel, main]
     paths:
       - README.md
+      - validations/README.md
       - .github/scripts/update_readme_toc.py
       - .github/workflows/readme-toc.yml
 
@@ -33,12 +36,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check the table of contents
+      - name: Check the tables of contents
+        env:
+          FILES: README.md validations/README.md
         run: |
-          if ! python3 .github/scripts/update_readme_toc.py --check README.md; then
-            msg="The table of contents of README.md is out of date. Run"
-            msg="$msg 'python3 .github/scripts/update_readme_toc.py' in the"
-            msg="$msg repository root and commit README.md."
-            echo "::error file=README.md::$msg"
-            exit 1
-          fi
+          failed=0
+          for f in $FILES; do
+            if ! python3 .github/scripts/update_readme_toc.py --check "$f"; then
+              msg="The table of contents of $f is out of date. Run"
+              msg="$msg 'python3 .github/scripts/update_readme_toc.py $f' in"
+              msg="$msg the repository root and commit $f."
+              echo "::error file=$f::$msg"
+              failed=1
+            fi
+          done
+          exit $failed

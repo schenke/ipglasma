@@ -78,7 +78,7 @@ def text_lines(lines):
 
 def heading(line):
     """(level, title) if the line is an ATX heading, otherwise None."""
-    m = re.match(r"(#{1,6})\s+(.*?)(\s+#+)?\s*$", line)
+    m = re.match(r" {0,3}(#{1,6})\s+(.*?)(\s+#+)?\s*$", line)
     return (len(m.group(1)), m.group(2)) if m else None
 
 

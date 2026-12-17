@@ -48,6 +48,9 @@ for k a << 1.
 import numpy as np
 from scipy.special import j0, j1
 
+# np.trapezoid since numpy 2.0, np.trapz (removed in numpy 2.5) before
+trapezoid = getattr(np, "trapezoid", None) or np.trapz
+
 HBARC = 0.1973269804  # GeV fm
 # the k_T bins of GluonMultiplicity: width 2.83/100 in lattice units
 BIN_WIDTH = 2.83 / 100
@@ -72,7 +75,7 @@ def integrals(k, m, n_p=1500, n_theta=300):
     for numerator in (p_dot_q ** 2, p_cross_q ** 2):
         inner = (numerator / denominator * wtheta[None, :]).sum(axis=1) \
             * p * p                          # d^2p = p^2 dln p dtheta
-        out.append(float(np.trapz(inner, lnp)) / (2. * np.pi) ** 2)
+        out.append(float(trapezoid(inner, lnp)) / (2. * np.pi) ** 2)
     return out
 
 

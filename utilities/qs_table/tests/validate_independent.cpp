@@ -12,7 +12,7 @@
 //   roots FILE             saturation-root determination, full default grid
 //   sensitivity            physics-prescription sensitivity (rezaeian2013
 //                          vs default), NOT an accuracy test
-//   check-diagnostics FILE consistency of generate_qs_table --diagnostics
+//   check-diagnostics FILE [N] consistency of generate_qs_table --diagnostics
 // Exit status 0 if the check passes, 1 if not, 2 on a usage error.
 #include <algorithm>
 #include <chrono>
@@ -73,7 +73,7 @@ double xg_deviation(
 int main(int argc, char** argv) {
     using namespace qs;
     if (argc < 2) {
-        std::fprintf(stderr, "usage: validate_independent MODE [FILE]\n");
+        std::fprintf(stderr, "usage: validate_independent MODE [FILE] [N]\n");
         return 2;
     }
     const std::string mode = argv[1];
@@ -225,6 +225,9 @@ int main(int argc, char** argv) {
                      v[10] * 1e-4});
             }
             std::printf("diagnostics rows: %d\n", n);
+            if (n == 0) throw std::runtime_error("no diagnostics rows");
+            if (argc > 3 && (argc != 4 || std::to_string(n) != argv[3]))
+                throw std::runtime_error("unexpected diagnostics row count");
             return report("diagnostics are self-consistent", worst, 1e-13);
         }
         std::fprintf(stderr, "unknown mode '%s'\n", mode.c_str());

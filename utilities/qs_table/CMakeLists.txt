@@ -4,7 +4,7 @@
 #
 # Saturation-scale table generator. Builds standalone or via add_subdirectory()
 # from IP-Glasma; it needs no external library and adds none to IP-Glasma.
-cmake_minimum_required(VERSION 3.10)
+cmake_minimum_required(VERSION 3.16)
 project(ipglasma_qs_table VERSION 1.0.0 LANGUAGES CXX)
 
 set(QS_TABLE_TOP_LEVEL OFF)
@@ -24,9 +24,7 @@ set(QS_TABLE_REFERENCE_SHA256 "34dedfb65b7cdbd52ba1c975a5c9018edf6171f7e02e5c1c8
 
 add_library(qs_table_physics INTERFACE)
 target_include_directories(qs_table_physics INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/include)
-if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.8)
-  target_compile_features(qs_table_physics INTERFACE cxx_std_17)
-endif()
+target_compile_features(qs_table_physics INTERFACE cxx_std_17)
 set(QS_TABLE_WARNINGS "")
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   set(QS_TABLE_WARNINGS -Wall -Wextra -Wpedantic)
@@ -92,6 +90,24 @@ qs_table_expect(cli_thickness_out_of_range 2 MATCH "thickness grid" COMMAND ${GE
 if(EXISTS /dev/full)
   qs_table_expect(cli_stdout_write_failure 1 STDOUT /dev/full COMMAND ${GEN} ${SMALL})
 endif()
+qs_table_expect(cli_alias_output_diagnostics 1 MATCH "different files"
+  COMMAND ${GEN} ${SMALL} --force --output ${WORK}/alias.dat --diagnostics ${WORK}/./alias.dat)
+qs_table_expect(cli_alias_params_diagnostics 1 MATCH "different files"
+  COMMAND ${GEN} ${SMALL} --force --output ${WORK}/alias2.dat --diagnostics ${WORK}/./alias2.dat.params)
+# On a case-insensitive file system (the macOS default) names that differ only
+# in case are one file; the outputs must not replace each other. Registered
+# only where the build directory is case-insensitive.
+file(WRITE ${WORK}/CaseProbe "x")
+if(EXISTS ${WORK}/caseprobe)
+  qs_table_expect(cli_alias_case_insensitive 1 MATCH "same file|different files"
+    COMMAND ${GEN} ${SMALL} --force --output ${WORK}/CaseAlias.dat --diagnostics ${WORK}/casealias.dat)
+endif()
+file(WRITE ${WORK}/cwd_params/.params "stray\n")
+# Clean only the diagnostics output before each run, retaining the stray file.
+file(GENERATE OUTPUT ${WORK}/stray_params_$<CONFIG>.cmake CONTENT
+"file(REMOVE \"${WORK}/cwd_params/d.csv\")\nexecute_process(COMMAND \"${GEN}\" --set n_thickness=2 --set n_rapidity=3 --diagnostics d.csv WORKING_DIRECTORY \"${WORK}/cwd_params\" RESULT_VARIABLE rv)\nif(NOT rv STREQUAL \"0\")\n  message(FATAL_ERROR \"stdout diagnostics run failed: \${rv}\")\nendif()\n")
+add_test(NAME qs_table_cli_stray_params_ignored
+         COMMAND ${CMAKE_COMMAND} -P ${WORK}/stray_params_$<CONFIG>.cmake)
 # no overwrite without --force: create, refuse, replace
 qs_table_expect(cli_overwrite_create 0 COMMAND ${GEN} ${SMALL} --force --output ${WORK}/small.dat)
 qs_table_expect(cli_overwrite_refused 1 COMMAND ${GEN} ${SMALL} --output ${WORK}/small.dat)
@@ -185,8 +201,14 @@ add_test(NAME qs_table_sensitivity_rezaeian2013 COMMAND ${VAL} sensitivity)
 add_test(NAME qs_table_diagnostics_generate
          COMMAND ${GEN} --force --no-params-file --diagnostics ${WORK}/diag.csv --output ${WORK}/diag_table.dat)
 set_tests_properties(qs_table_diagnostics_generate PROPERTIES FIXTURES_SETUP qs_table_diag)
-add_test(NAME qs_table_diagnostics_check COMMAND ${VAL} check-diagnostics ${WORK}/diag.csv)
+add_test(NAME qs_table_diagnostics_check COMMAND ${VAL} check-diagnostics ${WORK}/diag.csv 10560)
 set_tests_properties(qs_table_diagnostics_check PROPERTIES FIXTURES_REQUIRED qs_table_diag)
+file(WRITE ${WORK}/empty_diag.csv "y,T,x,qs2_stored,qs2_fundamental,r_s,mu2,unused\n")
+qs_table_expect(diagnostics_empty 1 MATCH "no diagnostics rows"
+  COMMAND ${VAL} check-diagnostics ${WORK}/empty_diag.csv)
+qs_table_expect(diagnostics_wrong_count 1 MATCH "unexpected diagnostics row count"
+  COMMAND ${VAL} check-diagnostics ${WORK}/diag.csv 10559)
+set_tests_properties(qs_table_diagnostics_wrong_count PROPERTIES FIXTURES_REQUIRED qs_table_diag)
 qs_table_expect(evaluate_diagnostics 0 MATCH "initial_condition_error" COMMAND ${EVAL} --diagnostics qs 1 5)
 
 # full regression: every entry against the distributed table

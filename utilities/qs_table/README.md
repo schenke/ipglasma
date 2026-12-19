@@ -1,6 +1,6 @@
 # Saturation-scale table generator
 
-`generate_qs_table` computes the table of the nuclear saturation scale $Q_s^2(T, y)$ that IP-Glasma reads (input `nucleusQsTableFileName`, default `qs2Adj_vs_Tp_vs_Y_240.in`). It uses the IP-Sat dipole model with a gluon distribution from leading-order DGLAP evolution. It has no dependencies beyond a C++17 compiler and CMake, and is built separately from IP-Glasma.
+`generate_qs_table` computes the table of the nuclear saturation scale $Q_s^2(T, y)$ that IP-Glasma reads (input `nucleusQsTableFileName`, default `qs2Adj_vs_Tp_vs_Y_240.in`). It uses the IP-Sat dipole model with a gluon distribution from leading-order DGLAP evolution. It has no dependencies beyond a C++17 compiler and CMake 3.16 or later, and is built separately from IP-Glasma.
 
 With its default settings it reproduces the shipped table to a relative accuracy of 5.1×10⁻⁴ or better (median 4.0×10⁻⁵), see [Validation](#validation). The original IP-Glasma saturation-scale calculation was developed by Prithwish Tribedy during 2010-2012, using the LO DGLAP evolution library developed by François Gelis. The historical tables distributed with IP-Glasma were generated using that implementation. This utility is a modern reimplementation of the historical calculation, as described [below](#provenance-of-the-shipped-tables).
 
@@ -12,13 +12,15 @@ cmake -S . -B build && cmake --build build
 build/generate_qs_table --output qs2.dat        # the 240 x 44 table, about 10 s, 15 MB of memory
 ./compare_with_shipped_table.sh                 # regenerate and compare with ../../qs2Adj_vs_Tp_vs_Y_240.in
 ./compare_with_shipped_table.sh --with-2019     # also the 200-point table of 2019, from the git history
-ctest --test-dir build -j4                      # all tests (about 45 s), including the comparison of every entry
+(cd build && ctest -j4)                         # all tests (about 45 s), including the comparison of every entry
 ```
 
 `--output FILE` also writes `FILE.params`, which records every parameter, the preset and any overrides; `--config FILE.params` reproduces the table. The output has the format IP-Glasma reads: lines `y T Q_s^2` with $T$ in the outer and $y$ in the inner loop.
 
+IP-Glasma 2.0 reads the table with a fixed layout (IP-Glasma's `src/NuclearQsTable.h`): exactly 240 values of $T$, read from the file and assumed to be in ascending order, each with 44 values of $y$ that are not read from the file but assumed to be $y = 0, 0.25, \dots, 10.75$ with $x = 0.01\, e^{-y}$. A 240 × 44 table made with another `dy` or `x0` is therefore read without any error or warning and silently interpreted on this fixed rapidity grid. A table with fewer lines (for example the 200-point table) stops IP-Glasma with an error; one with more lines is read misaligned, also without a warning. Tables with other `n_thickness`, `n_rapidity`, `dy` or `x0` are valid outputs of this generator, but IP-Glasma needs matching changes in `NuclearQsTable` to read them. The $T$ values themselves (`thickness_min`, `thickness_per_decade`) may differ, as long as there are 240 in ascending order.
+
 Other options (`generate_qs_table --help`):
-- `--n-thickness 200`: the 2019 grid.
+- `--n-thickness 200`: the 2019 grid, for comparison with the 2019 file only.
 - `--set KEY=VALUE`, `--config FILE`: change any parameter (`--print-params` lists them).
 - `--preset rezaeian2013`: the coupling convention stated by Rezaeian et al. (see below).
 - `--diagnostics FILE`: also write, for every entry, $Q_s^2$, $Q_{s,F}^2$, $r_s$, $\mu^2(r_s)$, the root iterations and residual, the inversion condition number and the contour diagnostics, with 17 significant digits (CSV). The table itself keeps the format IP-Glasma reads.
@@ -101,7 +103,7 @@ The independent values in `tests/data/` come from an independent audit (25 Novem
 
 **Reproducibility.** On one platform the output is deterministic: with GCC 13 on Linux x86_64 the default table is byte-identical to the first version of this generator (SHA256 `e49a24fe…`), and `-O0` and `-O2` builds agree byte for byte. Across compilers and platforms, the tests require numerical agreement within the stated limits (10⁻¹² for the independent values), not identical bytes; a printed 6-digit entry can then differ in its last digit where the value lies on a rounding boundary.
 
-`ctest` registers 53 tests on Linux. On macOS it registers 52, because the test of a failed write to standard output needs `/dev/full`; without a reference table the three regression tests are replaced by one that is reported as skipped (51 and 50). The tests pass with GCC 13 and Clang 18 on Linux, also under AddressSanitizer and UndefinedBehaviorSanitizer.
+`ctest` registers 58 tests on Linux. On macOS, with its default case-insensitive file system, it also registers 58: the test of a failed write to standard output needs `/dev/full` and is left out, and a test of output names that differ only in case is added where the build directory is on a case-insensitive file system. Without a reference table the three regression tests are replaced by one that is reported as skipped (56). The tests pass with GCC 13 and Clang 18 on Linux, also under AddressSanitizer and UndefinedBehaviorSanitizer.
 
 ## Provenance of the shipped tables
 

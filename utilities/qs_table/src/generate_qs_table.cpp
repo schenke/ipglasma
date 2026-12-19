@@ -91,16 +91,22 @@ int main(int argc, char** argv) {
                 "# " + provenance + "\n" + qs::describe(p) + qs::to_config(p));
             return 0;
         }
-        const std::string params_path = output + ".params";
-        if (!diagnostics.empty()
-            && (diagnostics == output || diagnostics == params_path))
-            throw std::runtime_error(
-                "--diagnostics must name a file other than the table and its "
-                ".params");
+        const std::string params_path = (!output.empty() && params_file)
+                                            ? output + ".params"
+                                            : std::string();
+        const std::vector<std::string> destinations = {
+            output, params_path, diagnostics};
+        for (std::size_t i = 0; i < destinations.size(); ++i)
+            for (std::size_t j = i + 1; j < destinations.size(); ++j)
+                if (!destinations[i].empty() && !destinations[j].empty()
+                    && qs::cli::same_destination(
+                        destinations[i], destinations[j]))
+                    throw std::runtime_error(
+                        "--output, its .params file and --diagnostics must be "
+                        "different files");
         if (!output.empty()
             || !diagnostics.empty()) {  // fail before the computation
             for (const std::string& path : {output, params_path, diagnostics}) {
-                if (path == params_path && !params_file) continue;
                 if (path.empty()) continue;
                 if (qs::cli::is_directory(path))
                     throw std::runtime_error("'" + path + "' is a directory");

@@ -112,6 +112,30 @@ inline bool is_directory(const std::string& path) {
 #endif
 }
 
+// Compare existing file identities and destination directory entries.
+inline bool same_destination(const std::string& a, const std::string& b) {
+    if (a == b) return true;
+#if !defined(_WIN32)
+    struct stat sa, sb;
+    if (stat(a.c_str(), &sa) == 0 && stat(b.c_str(), &sb) == 0
+        && sa.st_dev == sb.st_dev && sa.st_ino == sb.st_ino)
+        return true;
+    const auto split = [](const std::string& path) {
+        const auto slash = path.rfind('/');
+        return std::make_pair(
+            slash == std::string::npos ? std::string(".")
+                                       : path.substr(0, slash + 1),
+            path.substr(slash == std::string::npos ? 0 : slash + 1));
+    };
+    const auto pa = split(a), pb = split(b);
+    return pa.second == pb.second && stat(pa.first.c_str(), &sa) == 0
+           && stat(pb.first.c_str(), &sb) == 0 && sa.st_dev == sb.st_dev
+           && sa.st_ino == sb.st_ino;
+#else
+    return false;
+#endif
+}
+
 #if !defined(_WIN32)
 namespace detail {
 // A uniquely named, empty file next to `path` (mkstemp), with normal
@@ -172,6 +196,9 @@ inline std::string stage(const std::string& path, const std::string& content) {
 //     refuses atomically if a destination exists (also if it appeared after
 //     the check). With `force`, an existing destination is first renamed to a
 //     backup, so a symlink is replaced itself, not its target.
+//     A destination that turns out to be a file already moved into place by
+//     this call (two names for one file, e.g. differing only in case on a
+//     case-insensitive file system) is refused.
 //  3. If any step of 2 fails, the files already moved are rolled back: the
 //     backups are restored and newly created files removed, so the previous
 //     set of files is kept. On success the backups are deleted.
@@ -189,69 +216,107 @@ inline void write_files(
                 + "' exists; refusing to overwrite it (use --force)");
     }
 #if !defined(_WIN32)
+    // All bookkeeping is allocated before the first file is touched, so that
+    // recording a completed step cannot throw (push_back into reserved
+    // capacity, strings moved): every change on disk is known to roll_back().
+    struct Done {
+        std::size_t k;       // index into files
+        std::string backup;  // empty: the destination did not exist
+    };
     std::vector<std::string> staged;
+    std::vector<std::pair<dev_t, ino_t>> staged_id;  // identity of staged[k]
+    std::vector<Done> done;
+    staged.reserve(files.size());
+    staged_id.reserve(files.size());
+    done.reserve(files.size());
     try {
-        for (const auto& f : files)
+        for (const auto& f : files) {
             staged.push_back(detail::stage(f.first, f.second));
+            struct stat st;
+            if (lstat(staged.back().c_str(), &st) != 0)
+                throw std::runtime_error(
+                    "cannot check '" + staged.back()
+                    + "': " + std::strerror(errno));
+            staged_id.emplace_back(st.st_dev, st.st_ino);
+        }
     } catch (...) {
         for (const auto& t : staged) unlink(t.c_str());
         throw;
     }
-    struct Done {
-        std::string path, backup;  // backup empty: the file did not exist
-    };
-    std::vector<Done> done;
-    auto roll_back = [&]() {
+    auto roll_back = [&]() noexcept {
         for (auto it = done.rbegin(); it != done.rend(); ++it) {
+            const char* path = files[it->k].first.c_str();
             if (it->backup.empty())
-                unlink(it->path.c_str());
+                unlink(path);
             else
-                rename(it->backup.c_str(), it->path.c_str());
+                rename(it->backup.c_str(), path);
         }
         for (const auto& t : staged) unlink(t.c_str());
     };
-    for (std::size_t k = 0; k < files.size(); ++k) {
-        const std::string& path = files[k].first;
-        const std::string& tmp = staged[k];
-        std::string error;
-        if (!force) {
-            if (link(tmp.c_str(), path.c_str()) == 0) {
-                unlink(tmp.c_str());
-                done.push_back({path, ""});
-                continue;
+    try {
+        for (std::size_t k = 0; k < files.size(); ++k) {
+            const std::string& path = files[k].first;
+            const std::string& tmp = staged[k];
+            if (!force) {
+                if (link(tmp.c_str(), path.c_str()) == 0) {
+                    done.push_back({k, std::string()});
+                    unlink(tmp.c_str());
+                    continue;
+                }
+                const int err = errno;
+                throw std::runtime_error(
+                    err == EEXIST
+                        ? "'" + path
+                              + "' exists; refusing to overwrite it (use "
+                                "--force) (previous files kept)"
+                        : "cannot create '" + path + "': " + std::strerror(err)
+                              + " (a file system without hard links needs "
+                                "--force) (previous files kept)");
             }
-            error =
-                errno == EEXIST
-                    ? "'" + path
-                          + "' exists; refusing to overwrite it (use --force)"
-                    : "cannot create '" + path + "': " + std::strerror(errno)
-                          + " (a file system without hard links needs --force)";
-        } else {
             std::string backup;
             if (path_exists(path)) {
+                // A destination that already is one of the files moved into
+                // place by this call is the same file under another name, an
+                // alias that the comparison of names before the computation
+                // cannot see (e.g. names differing only in case on a
+                // case-insensitive file system such as the macOS default).
+                // Replacing it would silently lose that file.
+                struct stat st;
+                if (lstat(path.c_str(), &st) == 0)
+                    for (const Done& d : done)
+                        if (st.st_dev == staged_id[d.k].first
+                            && st.st_ino == staged_id[d.k].second)
+                            throw std::runtime_error(
+                                "'" + path + "' and '" + files[d.k].first
+                                + "' are the same file on this file system "
+                                  "(previous files kept)");
                 int fd = -1;
                 backup = detail::make_temp_next_to(path, ".backup-", &fd);
                 close(fd);
                 if (rename(path.c_str(), backup.c_str()) != 0) {
-                    const std::string why = std::strerror(errno);
+                    const int err = errno;
                     unlink(backup.c_str());
-                    roll_back();
                     throw std::runtime_error(
-                        "cannot move '" + path + "' aside: " + why);
+                        "cannot move '" + path + "' aside: "
+                        + std::strerror(err) + " (previous files kept)");
                 }
             }
             if (rename(tmp.c_str(), path.c_str()) == 0) {
-                done.push_back({path, backup});
+                done.push_back({k, std::move(backup)});
                 continue;
             }
-            error = "cannot rename '" + tmp + "' to '" + path
-                    + "': " + std::strerror(errno);
+            // restore this destination before anything that can throw
+            const int err = errno;
             if (!backup.empty()) rename(backup.c_str(), path.c_str());
+            throw std::runtime_error(
+                "cannot rename '" + tmp + "' to '" + path
+                + "': " + std::strerror(err) + " (previous files kept)");
         }
+    } catch (...) {
         roll_back();
-        throw std::runtime_error(error + " (previous files kept)");
+        throw;
     }
-    for (const auto& d : done)
+    for (const Done& d : done)
         if (!d.backup.empty()) unlink(d.backup.c_str());
 #else
     for (const auto& f : files) {

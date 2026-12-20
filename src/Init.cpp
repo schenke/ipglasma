@@ -638,6 +638,16 @@ void Init::setV(Lattice *lat, Parameters *param, Random *random) {
 bool Init::sampleCollision(
     Lattice *lat, Parameters *param, Random *random, Glauber *glauber,
     bool resampleNuclei, int maxConfigurations, int maxLatticeRejections) {
+    // Read nuclei at a fixed impact parameter and reaction plane (e.g. the
+    // CYM slices of a 3+1D event, which must all use the same geometry): the
+    // lattice quantities depend only on the nuclei, b and phi_RP, so a
+    // collision rejected on the lattice would be rejected again in every
+    // further attempt. One attempt is enough (before, 1000 identical attempts
+    // took ~10 min for a grazing event's slice without Q_s,min > 0).
+    if (!resampleNuclei && param->collision.bMin == param->collision.bMax
+        && !param->collision.rotateReactionPlane) {
+        maxLatticeRejections = 1;
+    }
     int latticeRejections = 0;
     for (int attempt = 1; attempt <= maxConfigurations; attempt++) {
         param->event.success = 0;

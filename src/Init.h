@@ -7,6 +7,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -167,6 +168,25 @@ class Init {
     void init(
         Lattice *lat, Parameters *param, Random *random, Glauber *glauber,
         InitializationMethod init_method);
+    /**
+     * Several events that only build and write Wilson lines (no collision,
+     * no JIMWLK, sampled color charges) and differ only in QsMuRatio and
+     * where they write, from one set of nucleons and color charges: what
+     * init() and setV() give each of them, with the nucleons, the color
+     * charge density and the Gaussian numbers made once. g^2 mu^2 is
+     * proportional to 1/QsMuRatio^2 (useFluctuatingX 0), so event k uses
+     * that of the first times (QsMuRatio_0 / QsMuRatio_k)^2, the same up to
+     * rounding as its own run. Writes each event's Wilson lines and
+     * geometry files with its parameters.
+     * \param[in,out] lat Lattice (its U and U2 are overwritten).
+     * \param[in] params The events' parameters, the first used for all but
+     * QsMuRatio and the output.
+     * \param[in] random The run's Random instance.
+     * \param[in] glauber Configured Glauber instance.
+     */
+    void initRatios(
+        Lattice *lat, const std::vector<Parameters *> &params, Random *random,
+        Glauber *glauber);
     /**
      * How well the lattice resolves the color-charge density: the median of
      * \f$g^2\mu a\f$ over the given cells, weighted with \f$(g^2\mu)^2\f$
@@ -440,6 +460,17 @@ class Init {
      * \param[in,out] random Random-number source.
      */
     void setV(Lattice *lat, Parameters *param, Random *random);
+    /**
+     * The Wilson lines of setV() for several targets from the same Gaussian
+     * numbers: target k has the color charges of the cells times
+     * sqrt(g2mu2Factors[k]). {1} is setV()'s event (lat->U, lat->U2). With
+     * several, \p done(k, nucleus) is called when target k of the nucleus
+     * is in lat->U (projectile) or lat->U2 (target).
+     */
+    void buildWilsonLines(
+        Lattice *lat, Parameters *param, Random *random,
+        const std::vector<double> &g2mu2Factors,
+        const std::function<void(std::size_t, NucleusRole)> &done);
     /**
      * Writes both nuclei's geometry files (WilsonLineIO::writeGeometry())
      * when the event writes Wilson lines (`writeWilsonLines` 1 or 2) of

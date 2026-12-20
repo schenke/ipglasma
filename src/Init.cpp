@@ -5,6 +5,7 @@
 #include "Init.h"
 
 #include <algorithm>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <utility>
@@ -427,9 +428,16 @@ ColorChargeScales Init::computeWilsonLineColorChargeScales(
     return scales;
 }
 
-void Init::setV(Lattice *lat, Parameters *param, Random *random) {
-    IPG_PROFILE_SCOPE("initialization.wilson_lines");
-    messager_.info("[Init::setV]: Setting Wilson lines ...");
+void Init::buildWilsonLines(
+    Lattice *lat, Parameters *param, Random *random,
+    const std::vector<double> &g2mu2Factors,
+    const std::function<void(std::size_t, NucleusRole)> &done) {
+    // g2mu2Factors: the targets of these Gaussian numbers, the color
+    // charges of the cells times sqrt(factor); {1} is a usual event, whose
+    // Wilson lines end up in lat->U and lat->U2. With several, done(k,
+    // nucleus) is called when target k of the nucleus is in lat->U (the
+    // projectile) or lat->U2 (the target).
+    const std::size_t nTargets = g2mu2Factors.size();
     const int A1 = nucleusA_.size();
     const int A2 = nucleusB_.size();
 
@@ -485,15 +493,34 @@ void Init::setV(Lattice *lat, Parameters *param, Random *random) {
     // the same sqrt in every longitudinal sheet.
     const ColorChargeScales scales =
         computeWilsonLineColorChargeScales(lat, sites, g, invNy);
-    const std::vector<double> &colorChargeScaleA = scales.projectile;
-    const std::vector<double> &colorChargeScaleB = scales.target;
-
-    auto fillColorCharge = [&](const std::vector<double> &scale) {
-        {
-            IPG_PROFILE_SCOPE("initialization.wilson_random.gauss");
-            random->gaussBulk(
-                gaussianField.data(), gaussianField.size(), gaussianScratch);
+    // the scales of every target (a factor 1 takes the scales above as they
+    // are, so that a usual event is computed exactly as before)
+    std::vector<std::vector<double>> targetScalesA(nTargets);
+    std::vector<std::vector<double>> targetScalesB(nTargets);
+    for (std::size_t t = 0; t < nTargets; ++t) {
+        const double factor = g2mu2Factors[t];
+        if (factor == 1.) {
+            targetScalesA[t] = scales.projectile;
+            targetScalesB[t] = scales.target;
+            continue;
         }
+        targetScalesA[t].resize(static_cast<std::size_t>(sites));
+        targetScalesB[t].resize(static_cast<std::size_t>(sites));
+#pragma omp parallel for
+        for (int pos = 0; pos < sites; ++pos) {
+            targetScalesA[t][static_cast<std::size_t>(pos)] =
+                g * sqrt(lat->cells[pos]->getg2mu2A() * factor * invNy);
+            targetScalesB[t][static_cast<std::size_t>(pos)] =
+                g * sqrt(lat->cells[pos]->getg2mu2B() * factor * invNy);
+        }
+    }
+
+    auto drawGaussians = [&]() {
+        IPG_PROFILE_SCOPE("initialization.wilson_random.gauss");
+        random->gaussBulk(
+            gaussianField.data(), gaussianField.size(), gaussianScratch);
+    };
+    auto scaleColorCharge = [&](const std::vector<double> &scale) {
         {
             IPG_PROFILE_SCOPE("initialization.wilson_random.scale");
 #pragma omp parallel for
@@ -513,7 +540,8 @@ void Init::setV(Lattice *lat, Parameters *param, Random *random) {
     // IPGLASMA_DEVICE: the sheets of a nucleus on the device. The Gaussian
     // numbers come from the host, in the order of the CPU code, or with
     // IPGLASMA_DEVICE_NOISE=device from the generator of the device.
-    std::unique_ptr<ipgdev::WilsonLineDevice> device;
+    // one device object per target (their buffers on the device)
+    std::vector<std::unique_ptr<ipgdev::WilsonLineDevice>> devices;
     bool deviceNoise = false;
     unsigned int noiseKey0 = 0;
     unsigned int noiseKey1 = 0;
@@ -524,8 +552,10 @@ void Init::setV(Lattice *lat, Parameters *param, Random *random) {
         messager_ << "[Init::setV]: on the device " << backend.name() << " ("
                   << backend.description() << ")";
         messager_.flush("info");
-        device.reset(
-            new ipgdev::WilsonLineDevice(backend, N, momentumKernel.data()));
+        for (std::size_t t = 0; t < nTargets; ++t) {
+            devices.emplace_back(new ipgdev::WilsonLineDevice(
+                backend, N, momentumKernel.data()));
+        }
         deviceNoise = ipgdev::runConfig().noiseOnDevice;
         if (deviceNoise) {
             const unsigned long long word = random->genrand64_int64();
@@ -537,15 +567,21 @@ void Init::setV(Lattice *lat, Parameters *param, Random *random) {
             messager_.flush("info");
         }
     }
-    auto evolveNucleusWilsonLineOnDevice =
-        [&](const std::vector<double> &colorChargeScale,
-            std::vector<Matrix> &U) {
+    auto buildNucleusWilsonLinesOnDevice =
+        [&](const std::vector<std::vector<double>> &colorChargeScales,
+            std::vector<Matrix> &U, NucleusRole nucleus) {
             IPG_PROFILE_SCOPE("initialization.wilson_device");
-            device->upload(U, colorChargeScale.data());
+            // every target starts from the Wilson lines in U
+            for (std::size_t t = 0; t < nTargets; ++t) {
+                devices[t]->upload(U, colorChargeScales[t].data());
+            }
             for (int k = 0; k < Ny; k++) {
                 if (deviceNoise) {
-                    device->sheetWithDeviceNoise(
-                        noiseKey0, noiseKey1, deviceSheet++);
+                    for (std::size_t t = 0; t < nTargets; ++t) {
+                        devices[t]->sheetWithDeviceNoise(
+                            noiseKey0, noiseKey1, deviceSheet);
+                    }
+                    deviceSheet++;
                 } else {
                     {
                         IPG_PROFILE_SCOPE("initialization.wilson_random");
@@ -554,24 +590,38 @@ void Init::setV(Lattice *lat, Parameters *param, Random *random) {
                             gaussianField.data(), gaussianField.size(),
                             gaussianScratch);
                     }
-                    device->sheet(gaussianField.data());
+                    for (std::size_t t = 0; t < nTargets; ++t) {
+                        devices[t]->sheet(gaussianField.data());
+                    }
                 }
             }
-            device->download(U);
+            for (std::size_t t = 0; t < nTargets; ++t) {
+                devices[t]->download(U);
+                if (done) done(t, nucleus);
+            }
         };
 
     // loop over longitudinal direction, once for each nucleus
-    auto evolveNucleusWilsonLine =
-        [&](const std::vector<double> &colorChargeScale,
-            std::vector<Matrix> &U) {
-            if (device) {
-                evolveNucleusWilsonLineOnDevice(colorChargeScale, U);
+    auto buildNucleusWilsonLines =
+        [&](const std::vector<std::vector<double>> &colorChargeScales,
+            std::vector<Matrix> &U, NucleusRole nucleus) {
+            if (!devices.empty()) {
+                buildNucleusWilsonLinesOnDevice(colorChargeScales, U, nucleus);
                 return;
             }
+            // the Wilson lines of the targets; the only one is U itself
+            std::vector<std::vector<Matrix>> others(
+                nTargets > 1 ? nTargets : 0, U);
             for (int k = 0; k < Ny; k++) {
                 {
                     IPG_PROFILE_SCOPE("initialization.wilson_random");
-                    fillColorCharge(colorChargeScale);
+                    drawGaussians();
+                }
+                for (std::size_t t = 0; t < nTargets; ++t) {
+                std::vector<Matrix> &Ut = nTargets > 1 ? others[t] : U;
+                {
+                    IPG_PROFILE_SCOPE("initialization.wilson_random");
+                    scaleColorCharge(colorChargeScales[t]);
                 }
 
                 fft_.fftnComplexArray(
@@ -602,16 +652,28 @@ void Init::setV(Lattice *lat, Parameters *param, Random *random) {
                                 in[aa] = -(rhoACoeff[aa][pos]).real();
                             }
                             tempNew = Matrix::fromAlgebraExponent(in);
-                            temp = tempNew * U[pos];
-                            U[pos] = temp;
+                            temp = tempNew * Ut[pos];
+                            Ut[pos] = temp;
                         }
                     }
                 }
+                }  // targets
+            }
+            for (std::size_t t = 0; t < nTargets; ++t) {
+                if (nTargets > 1) U = others[t];
+                if (done) done(t, nucleus);
             }
         };
 
-    evolveNucleusWilsonLine(colorChargeScaleA, lat->U);
-    evolveNucleusWilsonLine(colorChargeScaleB, lat->U2);
+    buildNucleusWilsonLines(targetScalesA, lat->U, NucleusRole::Projectile);
+    buildNucleusWilsonLines(targetScalesB, lat->U2, NucleusRole::Target);
+}
+
+void Init::setV(Lattice *lat, Parameters *param, Random *random) {
+    IPG_PROFILE_SCOPE("initialization.wilson_lines");
+    messager_.info("[Init::setV]: Setting Wilson lines ...");
+    buildWilsonLines(lat, param, random, {1.}, nullptr);
+
 
     if (param->output.writeWilsonLineSnapshot) {
         WilsonLineIO().writeTrainingData(lat, param);
@@ -765,6 +827,70 @@ void Init::init(
             setV(lat, param, random);
         }
     }
+}
+
+void Init::initRatios(
+    Lattice *lat, const std::vector<Parameters *> &params, Random *random,
+    Glauber *glauber) {
+    // the events differ only in QsMuRatio (and where they write): g^2 mu^2 =
+    // Q_s^2 / QsMuRatio^2 of the first, times (QsMuRatio_0 / QsMuRatio)^2
+    Parameters *param = params.front();
+    random_ptr_ = random;
+    messager_ << "[Init::initRatios]: Wilson lines for " << params.size()
+              << " values of QsMuRatio from the same nucleons and color "
+                 "charges ...";
+    messager_.flush("info");
+    readQsTable(param->colorCharge.nucleusQsTableFileName);
+    if (param->nucleus.nucleonPositionsFromFile) {
+        nucleusSampler_.readConfigurations(param, glauber, random);
+    }
+    sampleTA(param, random, glauber);
+    setColorChargeDensity(lat, param, random, glauber);
+    reportColorChargeResolution(lat, param);
+    const double q0 = param->colorCharge.QsMuRatio;
+    std::vector<double> factors;
+    for (const Parameters *p : params) {
+        const double r = q0 / p->colorCharge.QsMuRatio;
+        factors.push_back(r * r);
+    }
+    const auto write = [&](std::size_t t, NucleusRole nucleus) {
+        WilsonLineIO().write(
+            lat, params[t], nucleus, params[t]->initialX(nucleus));
+    };
+    {
+        IPG_PROFILE_SCOPE("initialization.wilson_lines");
+        if (param->random.colorChargeSeed >= 0) {
+            Random colorChargeRandom;
+            colorChargeRandom.init_genrand64(colorChargeRandomSeed(
+                param->random.colorChargeSeed, param->event.eventId));
+            buildWilsonLines(lat, param, &colorChargeRandom, factors, write);
+        } else {
+            buildWilsonLines(lat, param, random, factors, write);
+        }
+    }
+    // the geometry files, with the color charges of each event
+    const int cells = param->lattice.size * param->lattice.size;
+    std::vector<double> g2mu2A(cells), g2mu2B(cells);
+    for (int pos = 0; pos < cells; pos++) {
+        g2mu2A[pos] = lat->cells[pos]->getg2mu2A();
+        g2mu2B[pos] = lat->cells[pos]->getg2mu2B();
+    }
+    for (std::size_t t = 0; t < params.size(); ++t) {
+        for (int pos = 0; pos < cells; pos++) {
+            lat->cells[pos]->setg2mu2A(
+                factors[t] == 1. ? g2mu2A[pos] : g2mu2A[pos] * factors[t]);
+            lat->cells[pos]->setg2mu2B(
+                factors[t] == 1. ? g2mu2B[pos] : g2mu2B[pos] * factors[t]);
+        }
+        writeGeometry(lat, params[t]);
+    }
+    for (int pos = 0; pos < cells; pos++) {
+        lat->cells[pos]->setg2mu2A(g2mu2A[pos]);
+        lat->cells[pos]->setg2mu2B(g2mu2B[pos]);
+    }
+    messager_ << "[Init::initRatios]: Wilson lines V_A and V_B of "
+              << params.size() << " events written.";
+    messager_.flush("info");
 }
 
 double Init::medianG2muA(std::vector<double> g2mu2, double g) {

@@ -36,7 +36,7 @@ authors:
     given-names: Wenbin
     orcid: "https://orcid.org/0000-0001-8324-6134"
 repository-code: "https://github.com/schenke/ipglasma"
-license: GPL-3.0-only
+license: GPL-3.0-or-later
 url: "https://schenke.github.io/ipglasma/"
 keywords:
   - heavy-ion collisions

@@ -7,6 +7,7 @@ title: IP-Glasma
 type: software
 version: 2.0.0
 date-released: "2026-12-22"
+doi: 10.5281/zenodo.25533600
 abstract: >-
   IP-Glasma computes the initial state of heavy-ion and small-system
   collisions from the color-glass condensate: it samples the color charges

@@ -3,6 +3,8 @@
   <img alt="IP-Glasma" src="doc/logo/IP-Glasma-logo-black.svg" width="400">
 </picture>
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25533600.svg)](https://doi.org/10.5281/zenodo.25533600)
+
 # README
 
 IP-Glasma initial condition with JIMWLK evolution

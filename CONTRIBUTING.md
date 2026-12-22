@@ -64,6 +64,11 @@ release:
   (`git tag -a X.Y.Z -m "IP-Glasma X.Y.Z"`, `git push origin X.Y.Z`); the
   comparison link at the end of `CHANGELOG.md` and the Zenodo archive need
   it, and builds of the release then report `(git X.Y.Z)`.
+- publish a GitHub release from the tag; Zenodo archives it and gives it
+  a version DOI under the concept DOI 10.5281/zenodo.25533600 of the
+  badge in `README.md`. Zenodo only archives releases published while the
+  GitHub integration of the repository is switched on there, so check
+  this first.
 
 ## Code formatting
 

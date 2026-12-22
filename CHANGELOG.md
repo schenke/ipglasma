@@ -16,7 +16,7 @@ The main categories for changes in this file are:
 * `Fixed` for any bug fixes;
 * `Removed` for now removed features.
 
-## 2.0.0
+## 2.0.0 (2026-12-22)
 
 The changes since b36b2a9, the last commit on the default branch (`main`, formerly `master`) before this release; see the 1.x section below. Input parameters are given by their new names; the first entries list the renames.
 

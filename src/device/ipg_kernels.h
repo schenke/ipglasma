@@ -1104,15 +1104,16 @@ IPG_FN void ipg_k_wilson_charge(IPG_KERNEL_ARGS) {
     b2[2 * i + 1] = IPG_C(0.);
 }
 
-/* V <- exp(-i Re(rho^a) t_a) V, with t_a = lambda_a / 2
+/* V <- exp(-i r0 Re(rho^a) t_a) V, with t_a = lambda_a / 2
  * (Matrix::fromAlgebraExponent()).
- *   b0 rho [site][8] complex, b1 V */
+ *   r0 factor of the field, b0 rho [site][8] complex, b1 V */
 IPG_FN void ipg_k_wilson_exponent(IPG_KERNEL_ARGS) {
     const ipg_real s3 = IPG_C(0.57735026918962576450914878050196);
+    const ipg_real factor = (ipg_real)p.r0;
     ipg_real q[8];
     ipg_su3 H;
     int a;
-    for (a = 0; a < 8; a++) q[a] = -b0[16 * i + 2 * a];
+    for (a = 0; a < 8; a++) q[a] = -(factor * b0[16 * i + 2 * a]);
     H = ipg_zero();
     H.e[0] = IPG_C(0.5) * (q[2] + s3 * q[7]);
     H.e[8] = IPG_C(0.5) * (-q[2] + s3 * q[7]);

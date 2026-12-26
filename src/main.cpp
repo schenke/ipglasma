@@ -102,7 +102,10 @@ int main(int argc, char *argv[]) {
     // "ipglasma --features" lists optional ways of running this version
     // supports (one per line), so that a driver can test for them
     if (argc == 2 && std::string(argv[1]) == "--features") {
-        std::cout << "batch" << std::endl;
+        // batch: runBatch(); ratio-groups: any number of its directories
+        // that differ only in QsMuRatio cost little more than one
+        // (Init::initRatios()), so they belong in one process
+        std::cout << "batch" << std::endl << "ratio-groups" << std::endl;
         return 0;
     }
     // "ipglasma --batch <list>": one event in each directory of <list> (see
@@ -719,11 +722,12 @@ int runBatch(const std::string &listFile, int rank, int size) {
     // write), e.g. the large-x lines of a 3+1D event, are run together
     // (Init::initRatios()): the nucleons, the color charge density and the
     // Gaussian numbers are made once. IPGLASMA_BATCH_GROUP=0 switches this
-    // off; IPGLASMA_BATCH_GROUP_MAX (default 8) is the most directories run
-    // together (each keeps its Wilson lines on the device meanwhile).
+    // off; IPGLASMA_BATCH_GROUP_MAX (default 32) is the most directories run
+    // together (each keeps its Wilson lines on the device meanwhile, 92 MB
+    // on an 800^2 lattice).
     const char *groupEnv = getenv("IPGLASMA_BATCH_GROUP");
     const bool grouping = !(groupEnv && std::string(groupEnv) == "0");
-    std::size_t groupMax = 8;
+    std::size_t groupMax = 32;
     if (const char *gm = getenv("IPGLASMA_BATCH_GROUP_MAX")) {
         groupMax = static_cast<std::size_t>(std::max(1, atoi(gm)));
     }

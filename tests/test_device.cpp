@@ -472,6 +472,59 @@ TEST_CASE("the Wilson lines of a nucleus on a device agree with the host") {
     }
 }
 
+TEST_CASE("several Wilson lines from one set of color charges on a device") {
+    // targets that share the Gaussian numbers and the Poisson equation must
+    // be the lines each amplitude gives on its own, and an amplitude 1
+    // exactly the usual ones, whatever the others are
+    for (DeviceCase &device : deviceCases()) {
+        CAPTURE(device.label);
+        const int N = 20;
+        const int sites = N * N;
+        std::mt19937 engine(4242);
+        std::normal_distribution<double> gauss(0., 1.);
+        std::vector<double> kernel(sites), scale(sites);
+        for (int pos = 0; pos < sites; pos++) {
+            kernel[pos] = 1. / (1. + 0.01 * pos);
+            scale[pos] = 0.2 + 0.1 * std::sin(0.3 * pos);
+        }
+        std::vector<Matrix> start(sites);
+        for (Matrix &m : start) m = randomSU3(engine, 0.7);
+        const std::vector<double> amplitudes = {1., 0.6, 0.05};
+        ipgdev::WilsonLineDevice shared(
+            *device.backend, N, kernel.data(), amplitudes);
+        ipgdev::WilsonLineDevice usual(*device.backend, N, kernel.data());
+        std::vector<std::unique_ptr<ipgdev::WilsonLineDevice>> single;
+        shared.upload(start, scale.data());
+        usual.upload(start, scale.data());
+        for (const double amplitude : amplitudes) {
+            std::vector<double> scaled = scale;
+            for (double &value : scaled) value *= amplitude;
+            single.emplace_back(new ipgdev::WilsonLineDevice(
+                *device.backend, N, kernel.data()));
+            single.back()->upload(start, scaled.data());
+        }
+        std::vector<double> numbers(8 * sites);
+        for (int sheet = 0; sheet < 4; sheet++) {
+            for (double &number : numbers) number = gauss(engine);
+            shared.sheet(numbers.data());
+            usual.sheet(numbers.data());
+            for (auto &one : single) one->sheet(numbers.data());
+        }
+        std::vector<Matrix> a(sites), b(sites);
+        for (std::size_t t = 0; t < amplitudes.size(); t++) {
+            CAPTURE(amplitudes[t]);
+            shared.download(a, t);
+            single[t]->download(b);
+            CHECK(maxDifference(a, b) < 10. * device.tolerance);
+            CHECK(maxDifference(a, start) > 0.01);
+            CHECK(maxNonUnitarity(a) < 1e-13);
+        }
+        shared.download(a);
+        usual.download(b);
+        CHECK(maxDifference(a, b) == 0.);
+    }
+}
+
 TEST_CASE("the color charges drawn on a device give Wilson lines") {
     for (DeviceCase &device : deviceCases()) {
         CAPTURE(device.label);

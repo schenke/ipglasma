@@ -436,15 +436,21 @@ void GaugeFixDevice::download(std::vector<Matrix> &g) {
 // ---------------------------------------------------------------------
 
 WilsonLineDevice::WilsonLineDevice(
-    Backend &backend, int n, const double *momentumKernel)
-    : backend_(backend), n_(n), sites_(static_cast<std::size_t>(n) * n) {
+    Backend &backend, int n, const double *momentumKernel,
+    const std::vector<double> &amplitudes)
+    : backend_(backend),
+      n_(n),
+      sites_(static_cast<std::size_t>(n) * n),
+      amplitudes_(amplitudes) {
     checkIndexRange(sites_);
     if (!backend_.fftAvailable(n)) {
         throw std::runtime_error(
             "device Wilson lines: the FFT of the device is not available "
             "for this lattice size");
     }
-    wilson_ = backend_.createBuffer(18 * sites_);
+    for (std::size_t t = 0; t < amplitudes_.size(); ++t) {
+        wilson_.push_back(backend_.createBuffer(18 * sites_));
+    }
     kernel_ = backend_.createBuffer(sites_);
     scale_ = backend_.createBuffer(sites_);
     gauss_ = backend_.createBuffer(8 * sites_);
@@ -453,7 +459,8 @@ WilsonLineDevice::WilsonLineDevice(
 }
 
 WilsonLineDevice::~WilsonLineDevice() {
-    for (const Buffer buffer : {wilson_, kernel_, scale_, gauss_, rho_}) {
+    for (const Buffer buffer : wilson_) backend_.releaseBuffer(buffer);
+    for (const Buffer buffer : {kernel_, scale_, gauss_, rho_}) {
         backend_.releaseBuffer(buffer);
     }
 }
@@ -461,13 +468,18 @@ WilsonLineDevice::~WilsonLineDevice() {
 void WilsonLineDevice::upload(
     const std::vector<Matrix> &wilsonLines, const double *scale) {
     checkSites(wilsonLines, sites_);
-    backend_.upload(wilson_, reals(wilsonLines), 18 * sites_);
+    backend_.upload(wilson_.front(), reals(wilsonLines), 18 * sites_);
+    for (std::size_t t = 1; t < wilson_.size(); ++t) {
+        backend_.launch(
+            kCopy, 18 * sites_, Params(), {wilson_.front(), wilson_[t]});
+    }
     backend_.upload(scale_, scale, sites_);
 }
 
-void WilsonLineDevice::download(std::vector<Matrix> &wilsonLines) {
+void WilsonLineDevice::download(
+    std::vector<Matrix> &wilsonLines, std::size_t target) {
     checkSites(wilsonLines, sites_);
-    backend_.download(wilson_, reals(wilsonLines), 18 * sites_);
+    backend_.download(wilson_.at(target), reals(wilsonLines), 18 * sites_);
     if (backend_.singlePrecision()) projectOnSU3(wilsonLines);
 }
 
@@ -496,7 +508,12 @@ void WilsonLineDevice::multiplySheet() {
     backend_.centeredFft(rho_, n_, 8, 1);
     backend_.launch(kScaleBySite, 8 * sites_, p, {rho_, kernel_});
     backend_.centeredFft(rho_, n_, 8, -1);
-    backend_.launch(kWilsonExponent, sites_, p, {rho_, wilson_});
+    // the solution is linear in the color charges: only the exponent
+    // differs between the targets
+    for (std::size_t t = 0; t < amplitudes_.size(); ++t) {
+        p.r0 = amplitudes_[t];
+        backend_.launch(kWilsonExponent, sites_, p, {rho_, wilson_[t]});
+    }
 }
 
 }  // namespace ipgdev

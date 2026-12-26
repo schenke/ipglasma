@@ -172,18 +172,25 @@ class WilsonLineDevice {
      * \param[in] n Lattice side.
      * \param[in] momentumKernel The kernel of the Poisson equation in
      * momentum space, per site (Init::computeWilsonLineMomentumKernel()).
+     * \param[in] amplitudes One set of Wilson lines ("target") is built per
+     * amplitude, from the same Gaussian numbers and scales, with the color
+     * charges multiplied by the amplitude. The Poisson equation is linear:
+     * it is solved once per sheet, whatever their number.
      */
-    WilsonLineDevice(Backend &backend, int n, const double *momentumKernel);
+    WilsonLineDevice(
+        Backend &backend, int n, const double *momentumKernel,
+        const std::vector<double> &amplitudes = {1.});
     ~WilsonLineDevice();
     WilsonLineDevice(const WilsonLineDevice &) = delete;
     WilsonLineDevice &operator=(const WilsonLineDevice &) = delete;
 
     /// Starts a nucleus: its Wilson lines so far and the scale of its
-    /// color charges per site, g sqrt(g^2 mu^2 / Ny).
+    /// color charges per site, g sqrt(g^2 mu^2 / Ny). Every target starts
+    /// from \p wilsonLines.
     void upload(const std::vector<Matrix> &wilsonLines, const double *scale);
-    /// Copies the Wilson lines back, projected onto SU(3) from single
-    /// precision.
-    void download(std::vector<Matrix> &wilsonLines);
+    /// Copies the Wilson lines of a target back, projected onto SU(3) from
+    /// single precision.
+    void download(std::vector<Matrix> &wilsonLines, std::size_t target = 0);
     /// One sheet with the Gaussian numbers \p gauss, [site][8], of unit
     /// variance.
     void sheet(const double *gauss);
@@ -197,7 +204,9 @@ class WilsonLineDevice {
     Backend &backend_;
     const int n_;
     const std::size_t sites_;
-    Buffer wilson_, kernel_, scale_, gauss_, rho_;
+    const std::vector<double> amplitudes_;
+    std::vector<Buffer> wilson_;  ///< of each target
+    Buffer kernel_, scale_, gauss_, rho_;
 
     /// The sheet once the numbers are in gauss_.
     void multiplySheet();

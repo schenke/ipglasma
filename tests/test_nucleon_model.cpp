@@ -298,6 +298,49 @@ TEST_CASE(
         == doctest::Approx(3. / (2.0 * M_PI) / 2.));
 }
 
+TEST_CASE(
+    "NucleonProfile::negligibleAt: skipping the distant nucleons does not "
+    "change the thickness of a nucleus") {
+    Parameters param;
+    makeHotSpotParam(param);
+    const HotSpotNucleon hotSpots(param);
+    Random random;
+    random.init_genrand64(11ULL);
+    std::vector<std::unique_ptr<NucleonProfile>> profiles;
+    for (int i = 0; i < 12; ++i) {
+        profiles.push_back(hotSpots.sample(
+            random, nucleonAt(1.5 * (i % 4) - 3., 1.7 * (i / 4) - 2.)));
+        // elongated along and across the axis of the anisotropy
+        const double anisotropy = (i % 2 == 0) ? 0.8 : -0.4;
+        profiles.push_back(std::make_unique<GaussianProfile>(
+            2. * (i % 3) - 2., 1.3 * (i / 3) - 2., 3.3, anisotropy, 0.4 * i,
+            1.2));
+    }
+    int nn[2] = {4, 4};
+    Init init(nn);
+    int skipped = 0;
+    for (double x = -9.; x < 9.; x += 0.31) {
+        for (double y = -9.; y < 9.; y += 0.37) {
+            double all = 0.;
+            for (const auto &profile : profiles) {
+                const double thickness = profile->thickness(x, y);
+                all += thickness;
+                if (!profile->negligibleAt(x, y)) continue;
+                skipped++;
+                CHECK(thickness < 1e-24);
+            }
+            const double sum =
+                init.computeNucleonThicknessAtCell(profiles, x, y, 1.);
+            if (all > 1e-7) {
+                CHECK(sum == all);
+            } else {
+                CHECK(sum == doctest::Approx(all));
+            }
+        }
+    }
+    CHECK(skipped > 0);
+}
+
 namespace {
 double distance(const Point3 &a, const Point3 &b) {
     return std::sqrt(

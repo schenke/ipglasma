@@ -5,7 +5,10 @@
 #ifndef SRC_NUCLEONMODEL_H_
 #define SRC_NUCLEONMODEL_H_
 
+#include <algorithm>
 #include <array>
+#include <cmath>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -37,12 +40,46 @@ class NucleonProfile {
      * `smearQs`).
      */
     virtual double thickness(double x, double y) const = 0;
+    /**
+     * Whether the thickness is negligible at a transverse position: every
+     * Gaussian of the profile is below \f$e^{-60}\approx 10^{-26}\f$ of
+     * its maximum there, which does not change a sum with any relevant
+     * thickness in double precision.
+     * \param[in] x Transverse \f$x\f$ position [fm].
+     * \param[in] y Transverse \f$y\f$ position [fm].
+     * \return `true` if it is; always `false` for a profile that has not
+     * set its reach (setReach()).
+     */
+    bool negligibleAt(double x, double y) const {
+        const double dx = x - xm_;
+        const double dy = y - ym_;
+        return dx * dx + dy * dy > reachSquared_;
+    }
 
   protected:
+    /**
+     * Sets the distance from the center beyond which the profile is
+     * negligible, see negligibleAt().
+     * \param[in] reach The distance [fm].
+     */
+    void setReach(double reach) { reachSquared_ = reach * reach; }
+    /**
+     * The distance from the center of a Gaussian
+     * \f$e^{-b^2/(2B)}\f$ at which it has fallen to \f$e^{-60}\f$.
+     * \param[in] B Gaussian width \f$B\f$ [GeV\f$^{-2}\f$].
+     * \return The distance [fm].
+     */
+    static double gaussianReach(double B);
+
     /// Nucleon center \f$x\f$ [fm].
     double xm_;
     /// Nucleon center \f$y\f$ [fm].
     double ym_;
+
+  private:
+    /// Square of the distance beyond which the profile is negligible
+    /// [fm\f$^2\f$].
+    double reachSquared_ = std::numeric_limits<double>::infinity();
 };
 
 /**
@@ -69,7 +106,11 @@ class GaussianProfile : public NucleonProfile {
           BG_(BG),
           anisotropy_(anisotropy),
           phi_(phi),
-          normalization_(normalization) {}
+          normalization_(normalization) {
+        // the widest direction has the width BG / min(1, 1 + anisotropy)
+        const double narrowing = std::min(1., 1. + anisotropy);
+        if (narrowing > 0.) setReach(gaussianReach(BG / narrowing));
+    }
     double thickness(double x, double y) const override;
 
   private:
@@ -105,7 +146,14 @@ class HotSpotProfile : public NucleonProfile {
           xq_(std::move(xq)),
           yq_(std::move(yq)),
           BGq_(std::move(BGq)),
-          normalization_(std::move(normalization)) {}
+          normalization_(std::move(normalization)) {
+        double reach = 0.;
+        for (std::size_t iq = 0; iq < xq_.size(); iq++) {
+            reach = std::max(
+                reach, std::hypot(xq_[iq], yq_[iq]) + gaussianReach(BGq_[iq]));
+        }
+        setReach(reach);
+    }
     double thickness(double x, double y) const override;
     /**
      * Returns the number of hot spots.

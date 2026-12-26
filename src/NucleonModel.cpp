@@ -61,6 +61,10 @@ std::vector<double> sampleQsNormalization(
 }
 }  // namespace
 
+double NucleonProfile::gaussianReach(double B) {
+    return hbarc * std::sqrt(2. * B * 60.);
+}
+
 double GaussianProfile::thickness(double x, double y) const {
     const double xm = xm_;
     const double ym = ym_;

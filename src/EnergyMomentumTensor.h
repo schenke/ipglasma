@@ -5,6 +5,8 @@
 #ifndef SRC_ENERGYMOMENTUMTENSOR_H_
 #define SRC_ENERGYMOMENTUMTENSOR_H_
 
+#include <vector>
+
 #include "Lattice.h"
 #include "Parameters.h"
 
@@ -39,8 +41,14 @@ namespace EnergyMomentumTensor {
  * \param[in] it Current time step index (\f$\tau=it\cdot d\tau\f$),
  * used to convert the momentum fields' lattice normalization to
  * physical units.
+ * \param[in] selection If given, one entry per cell, nonzero for the
+ * cells to compute (e.g. MyEigen::tmunuOutputCells()); each of them gets
+ * the same value as without a selection. The \f$T^{\mu\nu}\f$ and the
+ * plaquettes of the other cells are not set.
  */
-void compute(Lattice *lat, Parameters *param, int it);
+void compute(
+    Lattice *lat, Parameters *param, int it,
+    const std::vector<char> *selection = nullptr);
 
 }  // namespace EnergyMomentumTensor
 

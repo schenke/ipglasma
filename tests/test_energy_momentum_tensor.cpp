@@ -328,3 +328,59 @@ TEST_CASE(
         }
     }
 }
+
+TEST_CASE(
+    "EnergyMomentumTensor::compute with a selection sets the selected cells "
+    "to the same values as without, and no others") {
+    Parameters param;
+    makeTmunuTestParam(param);
+    for (const LatticeBoundary boundary :
+         {LatticeBoundary::Clamped, LatticeBoundary::Periodic}) {
+        Lattice all(&param, N, boundary);
+        Lattice some(&param, N, boundary);
+        Group group;
+        std::mt19937 rng(5);
+        std::vector<char> selection(N * N);
+        const double untouched = -7.;
+        for (int pos = 0; pos < N * N; pos++) {
+            for (std::vector<Matrix> Lattice::*field :
+                 {&Lattice::U, &Lattice::U2, &Lattice::Ux2, &Lattice::Uy2}) {
+                (all.*field)[pos] = algebraElement(group, rng);
+                (some.*field)[pos] = (all.*field)[pos];
+            }
+            for (std::vector<Matrix> Lattice::*field :
+                 {&Lattice::Ux, &Lattice::Uy}) {
+                const std::complex<double> I(0., 1.);
+                Matrix link = I * algebraElement(group, rng);
+                (all.*field)[pos] = link.expm();
+                (some.*field)[pos] = (all.*field)[pos];
+            }
+            selection[pos] = (pos % 3 == 0);
+            some.cells[pos]->setTtautau(untouched);
+            some.cells[pos]->setTxeta(untouched);
+        }
+        EnergyMomentumTensor::compute(&all, &param, it);
+        EnergyMomentumTensor::compute(&some, &param, it, &selection);
+        for (int pos = 0; pos < N * N; pos++) {
+            CAPTURE(pos);
+            const Cell &x = *all.cells[pos];
+            const Cell &y = *some.cells[pos];
+            if (!selection[pos]) {
+                CHECK(y.getTtautau() == untouched);
+                CHECK(y.getTxeta() == untouched);
+                continue;
+            }
+            CHECK(y.getEpsilon() == x.getEpsilon());
+            CHECK(y.getTtautau() == x.getTtautau());
+            CHECK(y.getTxx() == x.getTxx());
+            CHECK(y.getTyy() == x.getTyy());
+            CHECK(y.getTetaeta() == x.getTetaeta());
+            CHECK(y.getTtaux() == x.getTtaux());
+            CHECK(y.getTtauy() == x.getTtauy());
+            CHECK(y.getTtaueta() == x.getTtaueta());
+            CHECK(y.getTxy() == x.getTxy());
+            CHECK(y.getTxeta() == x.getTxeta());
+            CHECK(y.getTyeta() == x.getTyeta());
+        }
+    }
+}

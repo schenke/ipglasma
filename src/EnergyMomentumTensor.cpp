@@ -30,6 +30,30 @@ inline Matrix makeTmunuTracelessDifference(
     return out;
 }
 
+/// The cells compute() is asked for: all, or those marked in a selection.
+class CellSelection {
+  public:
+    /**
+     * \param[in] selection Nonzero for the cells to compute, one entry per
+     * cell; `nullptr` for all cells. Must outlive this object.
+     */
+    explicit CellSelection(const std::vector<char> *selection)
+        : selection_(selection) {}
+    /**
+     * Whether a cell is computed.
+     * \param[in] pos Cell index.
+     * \return `true` if it is.
+     */
+    bool contains(int pos) const {
+        return selection_ == nullptr
+               || (*selection_)[static_cast<std::size_t>(pos)] != 0;
+    }
+
+  private:
+    /// The marked cells, or `nullptr` for all.
+    const std::vector<char> *selection_;
+};
+
 /**
  * Whether cell (\p i, \p j) is in the guard region of the outermost
  * ring, where \f$T^{\mu\nu}\f$ is set to 0 because its stencils would
@@ -66,17 +90,20 @@ struct TmunuPlaquetteScratch {
  * gauge-noncovariant plaquette.
  * \param[in,out] lat Lattice to read `Ux`/`Uy` from and write \c Uy1
  * into.
+ * \param[in] cells The cells to compute.
  * \param[in] N Lattice side length.
  * \param[in] one Reusable identity matrix.
  * \param[in,out] scratch Thread-local scratch storage.
  */
 void tmunuPlaquetteTeam(
-    Lattice *lat, int N, const Matrix &one, TmunuPlaquetteScratch &scratch) {
+    Lattice *lat, const CellSelection &cells, int N, const Matrix &one,
+    TmunuPlaquetteScratch &scratch) {
     int pos, posX, posY;
 #pragma omp for
     for (int i = 0; i < N; i++) {
         for (int j = 0; j < N; j++) {
             pos = lat->positionFromXY(i, j);
+            if (!cells.contains(pos)) continue;
             if (isGuardCell(lat, i, j, N)) {
                 lat->Uy1[pos] = one;
                 continue;
@@ -128,6 +155,7 @@ struct TmunuDiagonalElectricScratch {
  * \param[in,out] lat Lattice to read `U`/`U2`/`Ux2` from and write
  * \f$T^{\tau\tau}\f$/\f$T^{xx}\f$/\f$T^{yy}\f$/\f$T^{\eta\eta}\f$ into
  * (via `lat->cells`).
+ * \param[in] cells The cells to compute.
  * \param[in] N Lattice side length.
  * \param[in] it Current time step index, used to convert to physical
  * units.
@@ -136,13 +164,14 @@ struct TmunuDiagonalElectricScratch {
  * \param[in,out] scratch Thread-local scratch storage.
  */
 void tmunuDiagonalElectricTeam(
-    Lattice *lat, int N, int it, double dtau, double g,
-    TmunuDiagonalElectricScratch &scratch) {
+    Lattice *lat, const CellSelection &cells, int N, int it, double dtau,
+    double g, TmunuDiagonalElectricScratch &scratch) {
     int pos, posX, posY, posXY;
 #pragma omp for
     for (int i = 0; i < N; i++) {
         for (int j = 0; j < N; j++) {
             pos = lat->positionFromXY(i, j);
+            if (!cells.contains(pos)) continue;
             if (isGuardCell(lat, i, j, N)) {
                 lat->cells[pos]->setTtautau(0.);
                 lat->cells[pos]->setTxx(0.);
@@ -246,6 +275,7 @@ struct TmunuDiagonalMagneticScratch {
  * and add into
  * \f$T^{\tau\tau}\f$/\f$T^{xx}\f$/\f$T^{yy}\f$/\f$T^{\eta\eta}\f$ (via
  * `lat->cells`).
+ * \param[in] cells The cells to compute.
  * \param[in] N Lattice side length.
  * \param[in] it Current time step index, used to convert to physical
  * units.
@@ -254,13 +284,14 @@ struct TmunuDiagonalMagneticScratch {
  * \param[in,out] scratch Thread-local scratch storage.
  */
 void tmunuDiagonalMagneticTeam(
-    Lattice *lat, int N, int it, double dtau, double g,
-    TmunuDiagonalMagneticScratch &scratch) {
+    Lattice *lat, const CellSelection &cells, int N, int it, double dtau,
+    double g, TmunuDiagonalMagneticScratch &scratch) {
     int pos, posX, posY, posXY;
 #pragma omp for
     for (int i = 0; i < N; i++) {
         for (int j = 0; j < N; j++) {
             pos = lat->positionFromXY(i, j);
+            if (!cells.contains(pos)) continue;
             if (isGuardCell(lat, i, j, N)) {
                 continue;
             }
@@ -535,6 +566,7 @@ struct TmunuOffDiagonalScratch {
  * leaves the lattice. A periodic lattice wraps the stencils around.
  * \param[in,out] lat Lattice to read the fields from and write the
  * six components into (via `lat->cells`).
+ * \param[in] cells The cells to compute.
  * \param[in] N Lattice side length.
  * \param[in] it Current time step index, used to convert to physical
  * units.
@@ -545,14 +577,15 @@ struct TmunuOffDiagonalScratch {
  * \param[in,out] scratch Thread-local scratch storage.
  */
 void tmunuOffDiagonalTeam(
-    Lattice *lat, int N, int it, double dtau, double g, double a,
-    const Matrix &one, TmunuOffDiagonalScratch &scratch) {
+    Lattice *lat, const CellSelection &cells, int N, int it, double dtau,
+    double g, double a, const Matrix &one, TmunuOffDiagonalScratch &scratch) {
     int pos, posX, posY, posmX, posmY, posXY, posmXpY, pospXmY, pos2X, pos2Y,
         posX2Y, pos2XY;
 #pragma omp for
     for (int i = 0; i < N; i++) {
         for (int j = 0; j < N; j++) {
             pos = lat->positionFromXY(i, j);
+            if (!cells.contains(pos)) continue;
             if (isGuardCell(lat, i, j, N)) {
                 lat->cells[pos]->setTtaux(0.);
                 lat->cells[pos]->setTtauy(0.);
@@ -885,12 +918,15 @@ void tmunuOffDiagonalTeam(
  * \param[in,out] lat Lattice to read/write
  * \f$\epsilon\f$/\f$T^{\tau\tau}\f$/\f$T^{xx}\f$/\f$T^{yy}\f$/
  * \f$T^{\eta\eta}\f$ in place (via `lat->cells`).
+ * \param[in] cells The cells to compute.
  * \param[in] N Lattice side length.
  * \param[in] a Lattice spacing [fm].
  */
-void tmunuNormalizeDiagonalTeam(Lattice *lat, int N, double a) {
+void tmunuNormalizeDiagonalTeam(
+    Lattice *lat, const CellSelection &cells, int N, double a) {
 #pragma omp for
     for (int pos = 0; pos < N * N; pos++) {
+        if (!cells.contains(pos)) continue;
         const int i = lat->xFromPosition(pos);
         const int j = pos - i * N;
         if (isGuardCell(lat, i, j, N)) {
@@ -914,7 +950,9 @@ void tmunuNormalizeDiagonalTeam(Lattice *lat, int N, double a) {
 
 }  // namespace
 
-void EnergyMomentumTensor::compute(Lattice *lat, Parameters *param, int it) {
+void EnergyMomentumTensor::compute(
+    Lattice *lat, Parameters *param, int it,
+    const std::vector<char> *selection) {
     IPG_PROFILE_SCOPE("observables.Tmunu");
     int N = param->lattice.size;
     double L = param->lattice.L;
@@ -922,21 +960,23 @@ void EnergyMomentumTensor::compute(Lattice *lat, Parameters *param, int it) {
     double g = param->coupling.g;
     double dtau = param->run.dtau;
     Matrix one(1.);
+    const CellSelection cells(selection);
 
 #pragma omp parallel
     {
         TmunuPlaquetteScratch plaquetteScratch;
-        tmunuPlaquetteTeam(lat, N, one, plaquetteScratch);
+        tmunuPlaquetteTeam(lat, cells, N, one, plaquetteScratch);
 
         TmunuDiagonalElectricScratch electricScratch;
-        tmunuDiagonalElectricTeam(lat, N, it, dtau, g, electricScratch);
+        tmunuDiagonalElectricTeam(lat, cells, N, it, dtau, g, electricScratch);
 
         TmunuDiagonalMagneticScratch magneticScratch;
-        tmunuDiagonalMagneticTeam(lat, N, it, dtau, g, magneticScratch);
+        tmunuDiagonalMagneticTeam(lat, cells, N, it, dtau, g, magneticScratch);
 
-        tmunuNormalizeDiagonalTeam(lat, N, a);
+        tmunuNormalizeDiagonalTeam(lat, cells, N, a);
 
         TmunuOffDiagonalScratch offDiagonalScratch;
-        tmunuOffDiagonalTeam(lat, N, it, dtau, g, a, one, offDiagonalScratch);
+        tmunuOffDiagonalTeam(
+            lat, cells, N, it, dtau, g, a, one, offDiagonalScratch);
     }  // omp parallel
 }

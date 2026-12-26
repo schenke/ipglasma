@@ -169,8 +169,8 @@ class WilsonLineIO {
      * read()'s `format==2` branch: reads one nucleus' Wilson line from a
      * binary file (the format write()'s binary mode writes).
      * \param[in] fileName Path to read from; exits with an error if it
-     * doesn't exist, or if the file's lattice size/physical length
-     * don't match \p param.
+     * doesn't exist, if the file's lattice size/physical length
+     * don't match \p param, or if it ends before the last site.
      * \param[in] param Simulation parameters.
      * \param[out] U Wilson-line field to fill (`lat->U` or `lat->U2`).
      */

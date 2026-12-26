@@ -135,33 +135,14 @@ void WilsonLineIO::write(
         Outfile1.write((char *)&a, sizeof(double));
         Outfile1.write((char *)&x, sizeof(double));
 
-        double val1[2];
-
-        for (int ix = 0; ix < N; ix++) {
-            for (int iy = 0; iy < N; iy++) {
-                for (int a1 = 0; a1 < 3; a1++) {
-                    for (int b = 0; b < 3; b++) {
-                        // Matches the text branch above and every other
-                        // U/U2 indexing in the codebase; previously this
-                        // read N * iy + ix, transposing the lattice in the
-                        // binary output whenever ix != iy (invisible on a
-                        // symmetric/identity lattice, which is why no test
-                        // caught it -- see WilsonLineIO::read's matching
-                        // fix on the read side).
-                        int indx = lat->positionFromXY(ix, iy);
-                        int SU3indx = a1 * Nc + b;
-                        if (nucleus == NucleusRole::Projectile) {
-                            val1[0] = lat->U[indx].getRe(SU3indx);
-                            val1[1] = lat->U[indx].getIm(SU3indx);
-                        } else {
-                            val1[0] = lat->U2[indx].getRe(SU3indx);
-                            val1[1] = lat->U2[indx].getIm(SU3indx);
-                        }
-                        Outfile1.write((char *)val1, 2 * sizeof(double));
-                    }
-                }
-            }
-        }
+        // the sites in the order of latticeIndex() (ix outer, iy inner),
+        // each a row-major complex<double>[9]: the memory layout of the
+        // field, so it is written in one block
+        const std::vector<Matrix> &U =
+            (nucleus == NucleusRole::Projectile) ? lat->U : lat->U2;
+        Outfile1.write(
+            reinterpret_cast<const char *>(U.data()),
+            static_cast<std::streamsize>(U.size() * sizeof(Matrix)));
 
         if (Outfile1.good() == false) {
             messager_.error(
@@ -310,46 +291,22 @@ void WilsonLineIO::readBinary(
         exit(1);
     }
 
-    // READING ACTUAL DATA
-    double ValueBuffer;
-    int INPUT_CTR = 0;
-    double re, im;
-    re = 0.;
-    im = 0.;
-
-    while (
-        InStream.read(reinterpret_cast<char *>(&ValueBuffer), sizeof(double))) {
-        if (INPUT_CTR % 2 == 0)  // this is the real part
-        {
-            re = ValueBuffer;
-        } else  // this is the imaginary part, write then to
-                // variable //
-        {
-            im = ValueBuffer;
-            int TEMPINDX = ((INPUT_CTR - 1) / 2);
-            int PositionIndx = TEMPINDX / 9;
-
-            // PositionIndx enumerates the sites in the writer's order
-            // (see WilsonLineIO::write), i.e. latticeIndex().
-            const int ix = latticeX(PositionIndx, N);
-            const int iy = latticeY(PositionIndx, N);
-
-            int MatrixIndx = TEMPINDX - PositionIndx * 9;
-            int j = MatrixIndx / 3;
-            int k = MatrixIndx - j * 3;
-
-            if (ix >= N) {
-                messager_ << "[WilsonLineIO::read]: datafile " << fileName
-                          << " has more than N^2 sites (N=" << N
-                          << "); skipping element (" << re << " + " << im
-                          << "i).";
-                messager_.flush("warning");
-                INPUT_CTR++;
-                continue;
-            }
-            U[latticeIndex(ix, iy, N)].set(j, k, complex<double>(re, im));
-        }
-        INPUT_CTR++;
+    // the matrices in the order and layout of write(), in one block
+    const std::streamsize bytes =
+        static_cast<std::streamsize>(U.size() * sizeof(Matrix));
+    InStream.read(reinterpret_cast<char *>(U.data()), bytes);
+    if (InStream.gcount() != bytes) {
+        messager_ << "[WilsonLineIO::read]: datafile " << fileName
+                  << " ends after " << InStream.gcount() << " of " << bytes
+                  << " bytes of Wilson lines. Exiting.";
+        messager_.flush("error");
+        exit(1);
+    }
+    if (InStream.peek() != std::ifstream::traits_type::eof()) {
+        messager_ << "[WilsonLineIO::read]: datafile " << fileName
+                  << " has more than N^2 sites (N=" << N
+                  << "); the rest is not read.";
+        messager_.flush("warning");
     }
 
     InStream.close();

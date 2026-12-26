@@ -687,6 +687,33 @@ void MyEigen::writeTmunu4D(Lattice *lat, Parameters *param, int it) {
     flowVelocity4DImpl(lat, param, it, false, true);
 }
 
+std::vector<char> MyEigen::tmunuOutputCells(
+    Lattice *lat, const Parameters *param) {
+    const int N = param->lattice.size;
+    const double L = param->lattice.L;
+    const double a = L / N;  // lattice spacing in fm
+    const int hx = param->output.sizeOutput;
+    const double hL = param->output.LOutput;
+    const double ha = hL / hx;  // output grid spacing in fm
+    std::vector<char> cells(static_cast<std::size_t>(N) * N, 0);
+    // the points and stencils of writeRawTmunu()
+    for (int iy = 0; iy < hx; iy++) {
+        for (int ix = 0; ix < hx; ix++) {
+            const double x = -hL / 2. + ha * ix;
+            const double y = -hL / 2. + ha * iy;
+            if (!onOutputLattice(lat, x, y, L)) continue;
+            const InterpolationStencil plaquette =
+                interpolationStencil(lat, x, y, L, a, N, 0.5);
+            for (const int pos :
+                 {plaquette.pos1, plaquette.pos2, plaquette.pos3,
+                  plaquette.pos4}) {
+                cells[static_cast<std::size_t>(pos)] = 1;
+            }
+        }
+    }
+    return cells;
+}
+
 double MyEigen::writeHydroText(
     Lattice *lat, Parameters *param, int it, bool finalFlag, bool tmunuOnly,
     int N, double L, double a, double dtau, const CouplingFactor &coupling,

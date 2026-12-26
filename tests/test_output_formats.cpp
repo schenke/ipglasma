@@ -114,6 +114,51 @@ const char *const tmunuComponents =
 }  // namespace
 
 TEST_CASE(
+    "MyEigen::tmunuOutputCells marks every cell the T^{mu nu} writer reads") {
+    for (const double LOutput : {2.3, 10.}) {
+        Parameters param;
+        makeOutputTestParam(param);
+        param.output.writeTmunu = true;
+        param.output.writeTmunuBinary = true;
+        param.output.sizeOutput = 3;
+        param.output.LOutput = LOutput;
+        CAPTURE(LOutput);
+        Lattice lat(&param, N);
+        fillIdealFluid(lat, param);
+        const std::string fileName = "Tmunu-t0.5-0.ipgt";
+        auto written = [&]() {
+            MyEigen().writeTmunu4D(&lat, &param, it);
+            std::ifstream in(fileName, std::ios::binary);
+            std::stringstream content;
+            content << in.rdbuf();
+            in.close();
+            std::remove(fileName.c_str());
+            return content.str();
+        };
+        const std::string reference = written();
+        REQUIRE(reference.size() > 9 * 10 * sizeof(float));
+
+        const std::vector<char> cells = MyEigen::tmunuOutputCells(&lat, &param);
+        REQUIRE(cells.size() == static_cast<std::size_t>(N) * N);
+        // spoil all the other cells
+        int marked = 0;
+        for (int pos = 0; pos < N * N; pos++) {
+            if (cells[pos]) {
+                marked++;
+                continue;
+            }
+            lat.cells[pos]->setTtautau(1e30);
+            lat.cells[pos]->setTxx(1e30);
+            lat.cells[pos]->setTyy(1e30);
+            lat.cells[pos]->setTetaeta(1e30);
+        }
+        CHECK(marked > 0);
+        CHECK(marked < N * N);
+        CHECK(written() == reference);
+    }
+}
+
+TEST_CASE(
     "Output format: binary T^{mu nu} (.ipgt) has the documented header and "
     "[y][x][10] float32 data in GeV/fm^3") {
     Parameters param;

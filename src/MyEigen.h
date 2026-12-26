@@ -5,6 +5,8 @@
 #ifndef SRC_MYEIGEN_H_
 #define SRC_MYEIGEN_H_
 
+#include <vector>
+
 #include "Lattice.h"
 #include "Parameters.h"
 #include "PrettyOstream.h"
@@ -56,6 +58,16 @@ class MyEigen {
      * \param[in] it Current evolution time step.
      */
     void writeTmunu4D(Lattice *lat, Parameters *param, int it);
+    /**
+     * The cells whose \f$T^{\mu\nu}\f$ writeTmunu4D() reads: those its
+     * output grid (`sizeOutput`, `LOutput`) is interpolated from. With an
+     * output grid coarser than the lattice they are only a part of it.
+     * \param[in] lat Lattice, for its size and boundaries.
+     * \param[in] param Simulation parameters.
+     * \return One entry per cell, nonzero for the cells that are read.
+     */
+    static std::vector<char> tmunuOutputCells(
+        Lattice *lat, const Parameters *param);
     /**
      * Solves for \f$u^\mu\f$/\f$\epsilon\f$/\f$\pi^{\mu\nu}\f$ at
      * every site (in parallel) and stores them in the lattice cells,

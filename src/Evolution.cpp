@@ -744,6 +744,17 @@ void Evolution::run(Lattice *lat, Group *group, Parameters *param) {
     // backups so measurements can temporarily center the momenta without
     // changing the actual evolution trajectory or making it output-dependent.
     const std::size_t latticeSites = static_cast<std::size_t>(N) * N;
+    // Without the flow-velocity outputs and the eccentricities (and the
+    // fingerprint), only the T^{mu nu} writer reads T^{mu nu}: compute it in
+    // the cells its output grid is interpolated from.
+    std::vector<char> tmunuCells;
+    if (!param->output.anyFlowOutput() && !param->output.computeEccentricities
+        && !ipg::fingerprintEnabled()) {
+        tmunuCells = MyEigen::tmunuOutputCells(lat, param);
+    }
+    const std::vector<char> *tmunuSelection =
+        tmunuCells.empty() ? nullptr : &tmunuCells;
+
     std::vector<Matrix> tmunuE1Backup(latticeSites);
     std::vector<Matrix> tmunuE2Backup(latticeSites);
     std::vector<Matrix> tmunuPiBackup(latticeSites);
@@ -793,12 +804,12 @@ void Evolution::run(Lattice *lat, Group *group, Parameters *param) {
         }
 
         if (finalTmunuMeasurement) {
-            EnergyMomentumTensor::compute(lat, param, it);
+            EnergyMomentumTensor::compute(lat, param, it, tmunuSelection);
             finalFlowMeasurement(lat, param, it);
         }
 
         if (intermediateTmunuMeasurement) {
-            EnergyMomentumTensor::compute(lat, param, it);
+            EnergyMomentumTensor::compute(lat, param, it, tmunuSelection);
             //  Preserve the historical intermediate-time finalFlag=false path
             //  when hydro output is enabled.
             if (param->output.anyFlowOutput()) {

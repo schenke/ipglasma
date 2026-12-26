@@ -383,7 +383,8 @@ class Init {
     void sampleNucleonProfiles(Parameters *param, Random *random);
     /**
      * Sums the thickness of all nucleons of one nucleus at a lattice
-     * position.
+     * position. Nucleons too far away to matter in double precision are
+     * skipped (NucleonProfile::negligibleAt()).
      * \param[in] profiles The nucleons' profiles (\c profilesA_ or
      * \c profilesB_).
      * \param[in] x Transverse \f$x\f$ position [fm].

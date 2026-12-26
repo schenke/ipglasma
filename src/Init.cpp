@@ -351,6 +351,8 @@ double Init::computeNucleonThicknessAtCell(
     double y, double nucleiInAverage) const {
     double Tp = 0.;
     for (const auto &profile : profiles) {
+        // most nucleons of a nucleus are far away from a given cell
+        if (profile->negligibleAt(x, y)) continue;
         Tp += profile->thickness(x, y) / nucleiInAverage;  // add up all T_p
     }
     return Tp;

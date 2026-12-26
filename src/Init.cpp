@@ -556,7 +556,7 @@ void Init::buildWilsonLines(
             devices.emplace_back(new ipgdev::WilsonLineDevice(
                 backend, N, momentumKernel.data()));
         }
-        deviceNoise = ipgdev::runConfig().noiseOnDevice;
+        deviceNoise = ipgdev::runConfig().chargesOnDevice;
         if (deviceNoise) {
             const unsigned long long word = random->genrand64_int64();
             noiseKey0 = static_cast<unsigned int>(word & 0xFFFFFFFFULL);

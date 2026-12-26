@@ -275,10 +275,13 @@ Config configFromEnvironment() {
     const std::string noise = environment("IPGLASMA_DEVICE_NOISE");
     if (noise == "device") {
         config.noiseOnDevice = true;
+        config.chargesOnDevice = true;
+    } else if (noise == "jimwlk") {
+        config.noiseOnDevice = true;
     } else if (!noise.empty() && noise != "host") {
         throw std::runtime_error(
-            "IPGLASMA_DEVICE_NOISE must be host or device, not '" + noise
-            + "'");
+            "IPGLASMA_DEVICE_NOISE must be host, jimwlk or device, not '"
+            + noise + "'");
     }
     return config;
 }

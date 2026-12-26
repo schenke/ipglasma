@@ -735,13 +735,19 @@ TEST_CASE("configFromEnvironment reads the device of the run") {
     withEnvironment("host", nullptr, "tmunu");
     CHECK_THROWS(ipgdev::configFromEnvironment());
 
-    // the noise of the JIMWLK evolution
+    // the noise of the JIMWLK evolution and the color charges
     withEnvironment("host", nullptr, nullptr);
     CHECK_FALSE(ipgdev::configFromEnvironment().noiseOnDevice);
+    CHECK_FALSE(ipgdev::configFromEnvironment().chargesOnDevice);
     setenv("IPGLASMA_DEVICE_NOISE", "device", 1);
     CHECK(ipgdev::configFromEnvironment().noiseOnDevice);
+    CHECK(ipgdev::configFromEnvironment().chargesOnDevice);
+    setenv("IPGLASMA_DEVICE_NOISE", "jimwlk", 1);
+    CHECK(ipgdev::configFromEnvironment().noiseOnDevice);
+    CHECK_FALSE(ipgdev::configFromEnvironment().chargesOnDevice);
     setenv("IPGLASMA_DEVICE_NOISE", "host", 1);
     CHECK_FALSE(ipgdev::configFromEnvironment().noiseOnDevice);
+    CHECK_FALSE(ipgdev::configFromEnvironment().chargesOnDevice);
     setenv("IPGLASMA_DEVICE_NOISE", "gpu", 1);
     CHECK_THROWS(ipgdev::configFromEnvironment());
     unsetenv("IPGLASMA_DEVICE_NOISE");

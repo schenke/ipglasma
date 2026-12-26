@@ -424,8 +424,11 @@ void setUpDevice(Parameters *param, PrettyOstream &messager) {
                      << (deviceConfig.jimwlk ? " JIMWLK" : "")
                      << (deviceConfig.yangMills ? " Yang-Mills" : "")
                      << (deviceConfig.gaugeFix ? " gauge-fixing" : "")
-                     << (deviceConfig.noiseOnDevice
+                     << (deviceConfig.chargesOnDevice
                              ? "; random numbers drawn on the device."
+                         : deviceConfig.noiseOnDevice
+                             ? "; JIMWLK noise drawn on the device, color "
+                               "charges on the host."
                              : "; random numbers drawn on the host.");
             messager.flush("info");
             // for OpenCL this includes compiling the kernels

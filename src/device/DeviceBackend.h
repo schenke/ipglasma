@@ -176,13 +176,16 @@ struct Config {
     /// the run (IPGLASMA_PROFILE) as device.kernel.<name>, device.fft,
     /// device.upload and device.download.
     bool profileKernels = false;
-    /// Where the Gaussian numbers of the color charges and the noise of
-    /// the JIMWLK evolution are drawn: on the
-    /// host from the random numbers of the run, exactly as in a CPU run
-    /// (false), or on the device with a counter-based generator (true):
-    /// faster, statistically equivalent, but not the same event as the
-    /// CPU run with this seed.
+    /// Where the noise of the JIMWLK evolution is drawn: on the host from
+    /// the random numbers of the run, exactly as in a CPU run (false), or
+    /// on the device with a counter-based generator (true): faster,
+    /// statistically equivalent, but not the same event as the CPU run with
+    /// this seed.
     bool noiseOnDevice = false;
+    /// The same for the Gaussian numbers of the color charges. With only
+    /// noiseOnDevice, the Wilson lines before the evolution are those of
+    /// the CPU run with this seed.
+    bool chargesOnDevice = false;
     bool enabled() const { return !backend.empty(); }
 };
 
@@ -196,8 +199,9 @@ struct Config {
  *     Config::profileKernels),
  *   - `IPGLASMA_DEVICE_STAGES` = a comma separated list of `wilsonlines`,
  *     `jimwlk`, `yangmills` and `gaugefix` (default: all),
- *   - `IPGLASMA_DEVICE_NOISE` = `host` (default) or `device`, see
- *     Config::noiseOnDevice.
+ *   - `IPGLASMA_DEVICE_NOISE` = `host` (default), `jimwlk`
+ *     (Config::noiseOnDevice only) or `device` (also
+ *     Config::chargesOnDevice).
  * Throws std::runtime_error for other values.
  */
 Config configFromEnvironment();

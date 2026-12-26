@@ -196,14 +196,16 @@ int main(int argc, char *argv[]) {
                 std::chrono::steady_clock::now() - deviceStart;
             const ipgdev::Config &deviceConfig = ipgdev::runConfig();
             messager << "[main::main]: Device " << device->name() << ": "
-                     << device->description()
-                     << "; on it:"
+                     << device->description() << "; on it:"
                      << (deviceConfig.wilsonLines ? " Wilson-lines" : "")
                      << (deviceConfig.jimwlk ? " JIMWLK" : "")
                      << (deviceConfig.yangMills ? " Yang-Mills" : "")
                      << (deviceConfig.gaugeFix ? " gauge-fixing" : "")
-                     << (deviceConfig.noiseOnDevice
+                     << (deviceConfig.chargesOnDevice
                              ? "; random numbers drawn on the device."
+                         : deviceConfig.noiseOnDevice
+                             ? "; JIMWLK noise drawn on the device, color "
+                               "charges on the host."
                              : "; random numbers drawn on the host.");
             messager.flush("info");
             // for OpenCL this includes compiling the kernels

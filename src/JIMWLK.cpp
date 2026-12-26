@@ -336,16 +336,16 @@ void JIMWLK::runEvolutionLoop(
         device = makeDevice(backend);
         device->upload(wilsonLines);
     }
-    // IPGLASMA_DEVICE_NOISE=device: the noise comes from the generator of
-    // the device, with a key from the random numbers of the run
+    // IPGLASMA_DEVICE_NOISE=device or jimwlk: the noise comes from the
+    // generator of the device, with a key from the random numbers of the run
     const bool deviceNoise = device && ipgdev::runConfig().noiseOnDevice;
     unsigned int noiseKey0 = 0;
     unsigned int noiseKey1 = 0;
     if (deviceNoise) {
         drawDeviceNoiseKey(noiseKey0, noiseKey1);
         messager_ << "[JIMWLK::evolution]: the noise is drawn on the device "
-                     "(IPGLASMA_DEVICE_NOISE=device): this is not the event "
-                     "a CPU run gives for this seed.";
+                     "(IPGLASMA_DEVICE_NOISE): this is not the event a CPU "
+                     "run gives for this seed.";
         messager_.flush("info");
     }
     auto snapshotDueAfter = [&](int step) {

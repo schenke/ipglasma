@@ -319,6 +319,13 @@ void evolveETeam(
             (scratch.Ux.prodABconj(scratch.Uy, scratch.temp2))
             * (scratch.Ux.prodAconjB(scratch.temp1, lat->Ux[lat->posmX[pos]]));
 
+        // On a clamped lattice, the plaquettes below the first column and
+        // the first row do not exist. Formed from the clamped neighbors they
+        // are not 1 even for a pure gauge field, so a single nucleus that
+        // reaches the edge would get an electric field there.
+        if (lat->posmX[pos] == pos) scratch.U2m1 = Matrix(1.0);
+        if (lat->posmY[pos] == pos) scratch.U1m2 = Matrix(1.0);
+
         // U12 + U1m2 - U12^dagger - U1m2^dagger is the
         // anti-Hermitian part of U12 + U1m2.
         addEForceSU3(

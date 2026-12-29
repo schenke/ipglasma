@@ -253,3 +253,49 @@ TEST_CASE(
     CHECK(shiftDeviation(LatticeBoundary::Periodic) < 1e-10);
     CHECK(shiftDeviation(LatticeBoundary::Clamped) > 1e-3);
 }
+
+TEST_CASE("A single nucleus that reaches a clamped edge gives no energy") {
+    // With U_B = 1 the fields after the collision are those of nucleus A, a
+    // pure gauge: E, pi, phi and T^{mu nu} vanish at all times and on all
+    // sites, also where the nucleus is cut off by the edge of the lattice.
+    const int N = 8;
+    const int steps = 5;
+    Parameters param;
+    makeEvolutionTestParam(param, N);
+    param.coupling.g = 1.3;
+    Group group;
+    for (const bool projectile : {true, false}) {
+        CAPTURE(projectile);
+        Lattice lat(&param, N, LatticeBoundary::Clamped);
+        std::mt19937 rng(17);
+        for (int pos = 0; pos < N * N; ++pos) {
+            lat.U[pos] = projectile ? randomSU3(rng, 0.5) : Matrix(1.0);
+            lat.U2[pos] = projectile ? Matrix(1.0) : randomSU3(rng, 0.5);
+        }
+        int nn[2] = {N, N};
+        Evolution evolution(nn);
+        const double dtau = param.run.dtau;
+        ForwardLightCone(&group).initialize(&lat, &param);
+        evolution.evolvePhi(&lat, &param, dtau, 0.);
+        evolution.evolveU(&lat, &param, dtau, 0.);
+        for (int it = 1; it < steps; ++it) {
+            evolution.evolvePi(&lat, &param, dtau, it * dtau);
+            evolution.evolveE(&lat, &param, dtau, it * dtau);
+            evolution.evolvePhi(&lat, &param, dtau, it * dtau);
+            evolution.evolveU(&lat, &param, dtau, it * dtau);
+        }
+        EnergyMomentumTensor::compute(&lat, &param, steps);
+        double largest = 0.;
+        for (int pos = 0; pos < N * N; ++pos) {
+            for (auto field :
+                 {&Lattice::U, &Lattice::U2, &Lattice::Ux2, &Lattice::Uy2}) {
+                for (int k = 0; k < 9; ++k) {
+                    largest = std::max(
+                        largest, std::abs((lat.*field)[pos].get(k)));
+                }
+            }
+            largest = std::max(largest, std::abs(lat.cells[pos]->getEpsilon()));
+        }
+        CHECK(largest < 1e-10);
+    }
+}

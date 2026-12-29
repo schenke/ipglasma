@@ -953,13 +953,17 @@ IPG_FN void ipg_k_cym_e(IPG_KERNEL_ARGS) {
         ipg_mul(Ux, ipg_load(b1, pX)),
         ipg_mul_adj(ipg_adj(ipg_load(b0, pY)), Uy));
     /* U1m2 = Ux(x) Uy(x+ex-ey)^dagger Ux(x-ey)^dagger Uy(x-ey) */
-    const ipg_su3 U1m2 = ipg_mul(
+    ipg_su3 U1m2 = ipg_mul(
         ipg_mul_adj(Ux, ipg_load(b1, pXmY)),
         ipg_adj_mul(ipg_load(b0, mY), ipg_load(b1, mY)));
     /* U2m1 = Uy(x) Ux(x-ex+ey)^dagger Uy(x-ex)^dagger Ux(x-ex) */
-    const ipg_su3 U2m1 = ipg_mul(
+    ipg_su3 U2m1 = ipg_mul(
         ipg_mul_adj(Uy, ipg_load(b0, mXpY)),
         ipg_adj_mul(ipg_load(b1, mX), ipg_load(b0, mX)));
+    /* no plaquettes below the first column and row of a clamped lattice,
+     * as in evolveETeam() (Evolution.cpp) */
+    if (xm == ix) U2m1 = ipg_identity();
+    if (ym == iy) U1m2 = ipg_identity();
     ipg_su3 phiN = ipg_mul(Ux, ipg_mul_adj(ipg_load(b2, pX), Ux));
     ipg_store(
         b3, i,

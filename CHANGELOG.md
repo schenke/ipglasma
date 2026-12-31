@@ -16,6 +16,13 @@ The main categories for changes in this file are:
 * `Fixed` for any bug fixes;
 * `Removed` for now removed features.
 
+## Unreleased
+
+### Fixed
+* A single nucleus that reaches the lower x or y edge of a clamped lattice no longer gives energy there. The update of the electric fields took the plaquettes below the first column and row, which do not exist, from the clamped neighbors, so that they were not 1 even for the pure gauge field of one nucleus. With L = 30 fm, this put energy within τ of the edge x = −L/2 in Pb+Pb events with b ≳ 12 fm. The plaquettes are now 1, on the CPU and on devices. The error was already in 1.x and is in 2.0.0. The other sites do not change, except those the field at the edge reaches (up to a distance τ).
+
+[Link to diff from 2.0.0](https://github.com/schenke/ipglasma/compare/2.0.0...devel)
+
 ## 2.0.0 (2026-12-22)
 
 The changes since b36b2a9, the last commit on the default branch (`main`, formerly `master`) before this release; see the 1.x section below. Input parameters are given by their new names; the first entries list the renames.

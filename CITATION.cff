@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: >-
-  If you use IP-Glasma, please cite the papers below: the original
-  IP-Glasma papers and, if you use the JIMWLK evolution, the papers on its
-  implementation.
+  If you use IP-Glasma 2.0, please cite the IP-Glasma 2.0 paper together
+  with the original IP-Glasma papers and, if you use the JIMWLK evolution,
+  the papers on its implementation.
 title: IP-Glasma
 type: software
 version: 2.0.0
@@ -49,19 +49,47 @@ keywords:
 preferred-citation:
   type: article
   authors:
+    - family-names: Mäntysaari
+      given-names: Heikki
+      orcid: "https://orcid.org/0000-0003-1647-502X"
+    - family-names: Roch
+      given-names: Hendrik
+      orcid: "https://orcid.org/0000-0002-0187-6843"
     - family-names: Schenke
       given-names: Björn
+      orcid: "https://orcid.org/0000-0001-7908-1322"
+    - family-names: Shen
+      given-names: Chun
+      orcid: "https://orcid.org/0000-0002-6677-4784"
     - family-names: Tribedy
       given-names: Prithwish
+      orcid: "https://orcid.org/0000-0002-7654-6021"
     - family-names: Venugopalan
       given-names: Raju
-  title: Fluctuating Glasma initial conditions and flow in heavy ion collisions
-  journal: Physical Review Letters
-  volume: 108
-  start: 252301
-  year: 2012
-  doi: 10.1103/PhysRevLett.108.252301
+      orcid: "https://orcid.org/0000-0002-7918-3553"
+    - family-names: Zhao
+      given-names: Wenbin
+      orcid: "https://orcid.org/0000-0001-8324-6134"
+  title: IP-Glasma 2.0
+  year: 2026
+  month: 12
+  doi: 10.48550/arXiv.2612.37387
+  url: "https://arxiv.org/abs/2612.37387"
 references:
+  - type: article
+    authors:
+      - family-names: Schenke
+        given-names: Björn
+      - family-names: Tribedy
+        given-names: Prithwish
+      - family-names: Venugopalan
+        given-names: Raju
+    title: Fluctuating Glasma initial conditions and flow in heavy ion collisions
+    journal: Physical Review Letters
+    volume: 108
+    start: 252301
+    year: 2012
+    doi: 10.1103/PhysRevLett.108.252301
   - type: article
     authors:
       - family-names: Schenke
